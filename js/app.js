@@ -54,6 +54,20 @@
   const meter = (value, max, label) => '<div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="' + max + '" aria-valuenow="' + value + '" aria-label="' + esc(label) + '"><span style="width:' + (max ? Math.round(value / max * 100) : 0) + '%"></span></div>';
   const ext = (url, title) => '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(title) + '<span class="vh"> (opens in a new tab)</span></a>';
   const stageLessons = n => D.lessons.filter(l => l.stage === n);
+  // Previous and Next. Each side is [address, small label, title] or null.
+  const ARROW = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function pager(prev, next) {
+    const side = (x, cls, rel) => x ? '<a class="' + cls + '" rel="' + rel + '" href="' + x[0] + '"><i>' + ARROW + '</i><span><small>' + esc(x[1]) + '</small><strong>' + esc(x[2]) + '</strong></span></a>' : '<span class="gap"></span>';
+    return '<nav class="pager" aria-label="Previous and next">' + side(prev, 'prev', 'prev') + side(next, 'next', 'next') + '</nav>';
+  }
+  const miniPager = (prev, next, where) => '<nav class="mini" aria-label="Quick lesson steps"><span>' + where + '</span>' + [[prev, 'prev', 'Previous'], [next, 'next', 'Next']].map(([x, cls, word]) => x ? '<a class="' + cls + '" href="' + x[0] + '" aria-label="' + esc(word + ': ' + x[2]) + '" title="' + esc(x[2]) + '">' + (cls === 'prev' ? ARROW + '<b>' + word + '</b>' : '<b>' + word + '</b>' + ARROW) + '</a>' : '').join('') + '</nav>';
+  // The pages before and after a lesson. A stage ends with its checkpoint.
+  function around(l) {
+    const all = D.lessons, i = all.indexOf(l), p = all[i - 1], n = all[i + 1];
+    return [p ? ['#/lesson/' + p.id, p.stage === l.stage ? 'Previous lesson' : 'Previous stage', p.title] : null,
+      n && n.stage === l.stage ? ['#/lesson/' + n.id, 'Next lesson', n.title] : ['#/checkpoint/' + l.stage, 'End of stage ' + l.stage, 'Take the checkpoint']];
+  }
+  const stageSide = (n, label) => { const s = D.stages.find(x => x.n === n && x.ready); return s ? ['#/stage/' + n, label, s.title] : null; };
 
   /* ---------- motion and examples ---------- */
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -247,6 +261,11 @@
     if (d.type === 'board') return '<div class="board">' + d.items.map(c => '<section><h3>' + md(c[0]) + '</h3><ul>' + c[1].map(x => '<li>' + md(x) + '</li>').join('') + '</ul></section>').join('') + '</div>';
     return '<ol class="flow' + (d.loop ? ' loop' : '') + '">' + d.items.map(i => '<li><strong>' + md(i[0]) + '</strong><span>' + md(i[1]) + '</span></li>').join('') + '</ol>' + (d.loop ? '<p class="loopback">' + md(d.loop) + '</p>' : '');
   }
+  function extraBlock(l) {
+    return '<p>Extra topics that come up in real work and in interviews. They are not in the quiz, and you can come back later.</p>' + l.extra.map(x => '<details class="extra"><summary>' + md(x.title) + '</summary>' + x.text.map(p => '<p>' + md(p) + '</p>').join('') +
+      (x.code ? '<div class="term"><pre><code>' + esc(x.code) + '</code></pre><button type="button" class="copy" data-act="copy" data-text="' + esc(x.code) + '">Copy</button></div><p class="fine">Not in the simulator. Try it only on your own practice systems, and replace the words in capital letters.</p>' : '') +
+      '<p class="label">Interview question</p><p><strong>' + md(x.ask.q) + '</strong></p><p>' + md(x.ask.a) + '</p><p>Read more: ' + ext(x.doc.url, x.doc.title) + '</p></details>').join('');
+  }
   function commandBlock(c) {
     return '<div class="cmd"><h3>' + md(c.goal) + '</h3><div class="term"><pre><code>' + esc(c.cmd) + '</code></pre><button type="button" class="copy" data-act="copy" data-text="' + esc(c.cmd) + '">Copy</button></div>' +
       '<table><caption class="vh">What each part means</caption><thead><tr><th scope="col">Part</th><th scope="col">Meaning</th></tr></thead><tbody>' + c.parts.map(p => '<tr><td><code>' + esc(p[0]) + '</code></td><td>' + md(p[1]) + '</td></tr>').join('') + '</tbody></table>' +
@@ -401,16 +420,16 @@
         '<label for="wTitle">Title</label><input id="wTitle" maxlength="140" value="' + esc(s.project.title) + '">' +
         '<label for="wSum">What did you make? (at least 40 characters)</label><textarea id="wSum" rows="4" maxlength="3000"></textarea>' +
         '<label for="wLearn">What did you learn, and what went wrong?</label><textarea id="wLearn" rows="3" maxlength="3000"></textarea>' +
-        '<label for="wUrl">Link (optional, starts with https://)</label><input id="wUrl" type="url" inputmode="url"><p class="err" role="alert"></p><button class="btn" type="submit">Add to my portfolio</button></form><p class="muted">The app cannot check your work. Submit only what you made yourself.</p></section>' };
+        '<label for="wUrl">Link (optional, starts with https://)</label><input id="wUrl" type="url" inputmode="url"><p class="err" role="alert"></p><button class="btn" type="submit">Add to my portfolio</button></form><p class="muted">The app cannot check your work. Submit only what you made yourself.</p></section>' + pager(stageSide(s.n - 1, 'Previous stage'), stageSide(s.n + 1, 'Next stage')) };
     },
 
     lesson(r) {
       const l = D.lesson(r.arg);
       if (!l) return null;
-      const all = D.lessons, i = all.indexOf(l), rec = D.peek(l.id), read = D.stepDone(l.id, 'read');
+      const [prev, next] = around(l), mates = stageLessons(l.stage), rec = D.peek(l.id), read = D.stepDone(l.id, 'read');
       const sec = (id, title, body) => '<section id="' + id + '" tabindex="-1"><h2>' + title + '</h2>' + body + '</section>';
       return { title: l.title, html:
-        '<p class="crumb"><a href="#/roadmap">Roadmap</a> / <a href="#/stage/' + l.stage + '">Stage ' + l.stage + '</a></p><h1>' + esc(l.title) + '</h1><p class="lead">' + md(l.goal) + '</p><p class="muted">About ' + l.minutes + ' minutes. You can stop after any step.</p>' + stepBar(l) + '<article class="lesson">' +
+        '<p class="crumb"><a href="#/roadmap">Roadmap</a> / <a href="#/stage/' + l.stage + '">Stage ' + l.stage + '</a></p>' + miniPager(prev, next, 'Lesson ' + (mates.indexOf(l) + 1) + ' of ' + mates.length) + '<h1>' + esc(l.title) + '</h1><p class="lead">' + md(l.goal) + '</p><p class="muted">About ' + l.minutes + ' minutes. You can stop after any step.</p>' + stepBar(l) + '<article class="lesson">' +
         sec('s-read', 'Why it matters', l.why.map(p => '<p>' + md(p) + '</p>').join('')) +
         sec('s-terms', 'New words', '<dl class="terms">' + l.terms.map(t => '<div><dt>' + md(t[0]) + '</dt><dd>' + md(t[1]) + '</dd></div>').join('') + '</dl>') +
         sec('s-explain', 'Simple explanation', l.explain.map(e => (e[0] ? '<h3>' + md(e[0]) + '</h3>' : '') + e.slice(1).map(p => (Array.isArray(p) ? '<ul>' + p.map(x => '<li>' + md(x) + '</li>').join('') + '</ul>' : '<p>' + md(p) + '</p>')).join('')).join('')) +
@@ -420,6 +439,7 @@
         sec('s-commands', 'Commands, part by part', '<p>' + md(l.commandIntro) + '</p><div id="cmds">' + commandList(l) + '</div>') +
         (D.missions[l.id] ? sec('s-sim', 'Practise in the simulator', '<p>' + md(D.missions[l.id].intro) + '</p>' + simBlock(l.id)) : '') +
         sec('s-errors', 'Common errors', l.errors.map(e => '<details><summary>' + md(e[0]) + '</summary><p><strong>Cause:</strong> ' + md(e[1]) + '</p><p><strong>Fix:</strong> ' + md(e[2]) + '</p></details>').join('')) +
+        (l.extra && l.extra.length ? sec('s-extra', 'Good to know next', extraBlock(l)) : '') +
         sec('s-more', 'Read and watch', '<h3>Documentation</h3>' + docList(l) + '<h3>Videos</h3>' + videoList(l)) +
         '<p id="readBox">' + (read ? '<span class="good-text">Lesson read. Its flashcards are unlocked.</span>' : '<button type="button" class="btn" data-act="read" data-id="' + l.id + '">I have read this lesson</button>') + '</p>' +
         sec('s-task', 'Hands-on task', taskBlock(l)) +
@@ -427,13 +447,13 @@
         sec('s-quiz', 'Quiz', '<p>Pass mark: 75%.' + (rec.quiz ? ' Your best score: ' + rec.quiz.best + '%.' : '') + '</p><div id="quizBox">' + quizForm('lesson:' + l.id, l.quiz, 75, 'Check my answers') + '</div>') +
         sec('s-interview', 'Interview questions', '<p>Answer out loud first. Then open the sample answer.</p>' + l.interview.map(x => '<details><summary>' + md(x[0]) + '</summary><p>' + md(x[1]) + '</p></details>').join('')) +
         sec('s-notes', 'My notes', '<label for="notes">Saved in this browser as you type</label><textarea id="notes" rows="7" maxlength="20000" data-notes="' + l.id + '">' + esc(rec.notes) + '</textarea><p class="muted" id="noteState" role="status"></p>') +
-        '</article><nav class="pager" aria-label="Lessons">' + (i > 0 ? '<a href="#/lesson/' + all[i - 1].id + '">Previous: ' + esc(all[i - 1].title) + '</a>' : '<span></span>') + (all[i + 1] && all[i + 1].stage === l.stage ? '<a href="#/lesson/' + all[i + 1].id + '">Next: ' + esc(all[i + 1].title) + '</a>' : '<a href="#/stage/' + l.stage + '">Go to the checkpoint and project</a>') + '</nav>' };
+        '</article>' + pager(prev, next) };
     },
 
     checkpoint(r) {
       const s = D.stages.find(x => String(x.n) === r.arg);
       if (!s || !s.ready) return null;
-      return { title: 'Checkpoint', html: '<p class="crumb"><a href="#/stage/' + s.n + '">Stage ' + s.n + '</a></p><h1>Stage ' + s.n + ' checkpoint</h1><p class="lead">Ten mixed questions. Pass mark: 80%.</p><div id="quizBox">' + quizForm('check:' + s.n, shuffle(stageLessons(s.n).flatMap(l => l.quiz)).slice(0, 10), 80, 'Finish checkpoint') + '</div>' };
+      return { title: 'Checkpoint', html: '<p class="crumb"><a href="#/stage/' + s.n + '">Stage ' + s.n + '</a></p><h1>Stage ' + s.n + ' checkpoint</h1><p class="lead">Ten mixed questions. Pass mark: 80%.</p><div id="quizBox">' + quizForm('check:' + s.n, shuffle(stageLessons(s.n).flatMap(l => l.quiz)).slice(0, 10), 80, 'Finish checkpoint') + '</div>' + pager(['#/stage/' + s.n, 'Back to', 'Stage ' + s.n + ': ' + s.title], stageSide(s.n + 1, 'Next stage')) };
     },
 
     cards() {
@@ -505,7 +525,7 @@
       const hit = t => words.every(w => t.toLowerCase().includes(w));
       let html = '<h1>Search</h1>';
       if (!words.length) return { title: 'Search', html: html + '<p>Type a word in the search box, such as "server" or "path".</p>' };
-      const ls = D.lessons.map(l => ({ l, score: hit(l.title) ? 2 : hit([l.title, l.goal, l.why.join(' '), l.explain.flat(3).join(' '), l.analogy, l.terms.flat().join(' '), l.errors.flat().join(' '), l.commands.map(c => c.goal + ' ' + c.cmd).join(' ')].join(' ')) ? 1 : 0 })).filter(x => x.score).sort((a, b) => b.score - a.score);
+      const ls = D.lessons.map(l => ({ l, score: hit(l.title) ? 2 : hit([l.title, l.goal, l.why.join(' '), l.explain.flat(3).join(' '), l.analogy, l.terms.flat().join(' '), (l.extra || []).map(x => x.title + ' ' + x.text.join(' ')).join(' '), l.errors.flat().join(' '), l.commands.map(c => c.goal + ' ' + c.cmd).join(' ')].join(' ')) ? 1 : 0 })).filter(x => x.score).sort((a, b) => b.score - a.score);
       const ts = D.lessons.flatMap(l => l.terms.filter(t => hit(t.join(' '))).map(t => ({ t, l })));
       const seen = new Set();
       const cs = D.lessons.flatMap(l => l.commands.filter(c => hit(c.goal + ' ' + c.cmd)).map(c => ({ c, l }))).filter(x => !seen.has(x.c.cmd) && seen.add(x.c.cmd));
