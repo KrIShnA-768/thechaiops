@@ -1,7 +1,7 @@
 /* Stage 0: Basics.
    In every quiz question and every "pick" challenge, the FIRST option is the correct one. The app shuffles them.
    Text supports `code` and **bold** only. */
-DQ.linksChecked = '2026-12-27';
+DQ.linksChecked = '2026-12-28';
 DQ.lessons.push(
 {
   id: '0-1', stage: 0, minutes: 35,
@@ -37,9 +37,9 @@ DQ.lessons.push(
     { os: 'win', goal: 'See your processor and its cores', cmd: 'Get-CimInstance Win32_Processor | Select-Object Name, NumberOfCores', sample: true,
       parts: [['Get-CimInstance', 'Asks Windows for information about the computer'], ['Win32_Processor', 'The kind of information: the processor'], ['|', 'Called a pipe. Sends the result to the next command'], ['Select-Object Name, NumberOfCores', 'Keeps only these two details']],
       out: 'Name                                            NumberOfCores\n----                                            -------------\nAMD Ryzen 5 5600H with Radeon Graphics                      6' },
-    { os: 'win', goal: 'Find the three processes using the most memory', cmd: 'Get-Process | Sort-Object WorkingSet -Descending | Select-Object -First 3 Name, Id, WorkingSet', sample: true,
-      parts: [['Get-Process', 'Lists running programs'], ['Sort-Object WorkingSet', 'Sorts them by memory in use, in bytes'], ['-Descending', 'Puts the largest first'], ['-First 3', 'Keeps only the top three'], ['Id', 'The number Windows gives each process']],
-      out: 'Name                  Id WorkingSet\n----                  -- ----------\nMemory Compression  3672 1296687104\nbrave              22912  428138496\nexplorer            7740  251658240', note: 'Divide the WorkingSet number by 1,000,000 to get roughly how many megabytes it uses.' },
+    { os: 'win', goal: 'Find the three processes using the most memory', cmd: 'Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 3 Name, Id, WorkingSet64', sample: true,
+      parts: [['Get-Process', 'Lists running programs'], ['Sort-Object WorkingSet64', 'Sorts them by memory in use, in bytes'], ['-Descending', 'Puts the largest first'], ['-First 3', 'Keeps only the top three'], ['Id', 'The number Windows gives each process']],
+      out: 'Name                  Id WorkingSet64\n----                  -- ------------\nMemory Compression  3672   1296687104\nbrave              22912    428138496\nexplorer            7740    251658240', note: 'Divide the WorkingSet64 number by 1,000,000 to get roughly how many megabytes it uses.' },
     { os: 'win', goal: 'See how much disk space is left', cmd: 'Get-Volume -DriveLetter C', sample: true,
       parts: [['Get-Volume', 'Shows information about a drive'], ['-DriveLetter C', 'Chooses drive C']],
       out: 'DriveLetter FriendlyName FileSystemType DriveType HealthStatus OperationalStatus SizeRemaining      Size\n----------- ------------ -------------- --------- ------------ ----------------- -------------      ----\nC           Windows      NTFS           Fixed     Healthy      OK                     76.84 GB 199.11 GB' },

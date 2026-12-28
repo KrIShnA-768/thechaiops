@@ -28,7 +28,7 @@ flowchart LR
 | --- | --- | --- |
 | Where does it run? | Docker Compose on one server | Enough for a small shop, easy to repair |
 | Why not Kubernetes? | A second version runs on k3d, to learn it | One server does not need it |
-| How do secrets come in? | \`.env\` with rights 600, not in Git | Simple. For a team: OpenBao |
+| How do secrets come in? | \`.env\`, readable only for you (600), not in Git | Simple. For a team: OpenBao |
 `,
     S13_README: `# ChaiCart: a small shop, built to learn DevOps
 
@@ -41,6 +41,7 @@ You need Docker. It takes about 3 minutes.
 
 \`\`\`bash
 cp .env.example .env   # then choose your own password
+chmod 600 .env
 docker compose up -d
 ./smoke.sh
 \`\`\`
@@ -268,7 +269,7 @@ git log --oneline -n 3
       c('A smoke test', make('smoke.sh', F.S13_SMOKE) + '\nchmod +x smoke.sh', [['check /menu 200', 'This address must give this number'], ['404', 'Also test something that must **not** exist'], ['exit $wrong', 'So a pipeline can use it']], NONE),
       c('An example for the settings', make('.env.example', F.S13_ENVX) + '\ngit check-ignore .env', [['.env.example', 'Goes into Git: names without real values'], ['.env', 'Never goes into Git']], '.env'),
       c('Save it', 'git add .\ngit commit -m "Add architecture, smoke test and example settings"', [['git add .', 'Look with `git status` first']], '...\n 3 files changed, 36 insertions(+)\n create mode 100644 .env.example\n create mode 100644 docs/architecture.md\n create mode 100755 smoke.sh', L('Your numbers are different.')),
-      c('Now the honest test: start from zero', 'git clone . ~/fresh\ncd ~/fresh\ncp .env.example .env\ndocker compose up -d 2> /dev/null\nsleep 10\n./smoke.sh', [['~/fresh', 'An empty folder, like for a stranger'], ['Only what is in Git', 'Whatever you forgot is missing here']], 'ok     /health gives 200\nok     /menu gives 200\nok     /nothing-here gives 404\nCloning into \'/home/vagrant/fresh\'...\ndone.', L('The first start takes some minutes.')),
+      c('Now the honest test: start from zero', 'git clone . ~/fresh\ncd ~/fresh\ncp .env.example .env\nchmod 600 .env\ndocker compose up -d 2> /dev/null\nsleep 10\n./smoke.sh', [['~/fresh', 'An empty folder, like for a stranger'], ['Only what is in Git', 'Whatever you forgot is missing here']], 'ok     /health gives 200\nok     /menu gives 200\nok     /nothing-here gives 404\nCloning into \'/home/vagrant/fresh\'...\ndone.', L('The first start takes some minutes.')),
       c('Stop the copy, and delete it', 'docker compose down -v 2> /dev/null\ncd ~/shop\nrm -rf ~/fresh', [['down -v', 'Also deletes the practice data of the copy'], ['rm -rf ~/fresh', 'Look twice at the name']], NONE),
       c('A list of changes, and a version', "git log --no-merges --pretty='- %s' > CHANGELOG.md\ncat CHANGELOG.md\ngit add CHANGELOG.md\ngit commit -m 'Add the changelog' > /dev/null\ngit tag -a v1.0.0 -m 'First complete version'\ngit tag", [["--pretty='- %s'", 'Only the first line of each commit, as a list'], ['v1.0.0', 'From now on, you can always go back to this version']], '- Add architecture, smoke test and example settings\n- Add the menu API with its database\nv1.0.0', L('Your commits are different.'))
     ],
@@ -307,14 +308,14 @@ git log --oneline -n 3
     ],
     analogy: 'A **shop window**. People walk past. They do not come in to look for something good in the cellar. In the window stand three good things, clean, with a price tag. And the door opens.',
     diagram: { title: 'One minute with your README', type: 'flow', items: [['5 seconds', 'What is it?'], ['15 seconds', 'Picture'], ['20 seconds', 'What did you learn?'], ['20 seconds', 'One look into the code'], ['Invitation', 'Or the next tab']] },
-    commandIntro: 'Your repository has the final version from the last lesson, but no README.',
+    commandIntro: 'Your repository has the parts from the last lesson, but no README. In this example, `CHANGELOG.md` is missing too, so that the checker finds something. If you made it in lesson 1, you see "All good." one step earlier.',
     commands: [
       c('A small checker for repositories', make('look.sh', F.S13_LOOK) + '\nchmod +x look.sh\n./look.sh', [['grep -qi', 'Looks for a word, without printing'], ['tr -d', 'Takes the brackets away, so the file name is left'], ['Exit code 1', 'Something is open']], 'OPEN: there is no README.md', bad('')),
       c('Write the README', make('README.md', F.S13_README), [['Line 3', 'Honest at once'], ['## Start it', 'Can be copied and pasted'], ['## What I learned', 'With numbers'], ['## Not finished', 'And the help of an AI is mentioned']], NONE),
       c('Check again', './look.sh', [['broken', 'The README has a link to a file that is not there']], 'OPEN: the link to CHANGELOG.md is broken', bad('')),
       c('Bring the missing file', "git log --no-merges --pretty='- %s' > CHANGELOG.md\n./look.sh", [['All good', 'A stranger finds everything']], 'All good.'),
-      c('How long is it?', 'wc -w README.md\ngrep -c "^## " README.md', [['Under 300 words', 'Can be read in a minute or two'], ['4', 'Four parts are enough']], '166 README.md\n4'),
-      c('Save it', 'git add .\ngit commit -m "Write the README"\ngit log -n 1 --stat', [['--stat', 'Which files, how many lines?']], '[main e519c22] Write the README\n 3 files changed, 44 insertions(+)\n create mode 100644 CHANGELOG.md\n create mode 100644 README.md\n create mode 100755 look.sh\ncommit e519c226cc2f75fcd7c6fcd97ec3f205726b6552 (HEAD -> main)\nAuthor: Asha <asha@example.com>\nDate:   Sun Dec 27 23:52:36 2026 +0000\n\n    Write the README\n\n CHANGELOG.md |  2 ++\n README.md    | 27 +++++++++++++++++++++++++++\n look.sh      | 15 +++++++++++++++\n 3 files changed, 44 insertions(+)', L('Your numbers are different.')),
+      c('How long is it?', 'wc -w README.md\ngrep -c "^## " README.md', [['Under 300 words', 'Can be read in a minute or two'], ['4', 'Four parts are enough']], '169 README.md\n4'),
+      c('Save it', 'git add .\ngit commit -m "Write the README"\ngit log -n 1 --stat', [['--stat', 'Which files, how many lines?']], '[main e519c22] Write the README\n 3 files changed, 45 insertions(+)\n create mode 100644 CHANGELOG.md\n create mode 100644 README.md\n create mode 100755 look.sh\ncommit e519c226cc2f75fcd7c6fcd97ec3f205726b6552 (HEAD -> main)\nAuthor: Asha <asha@example.com>\nDate:   Sun Dec 27 23:52:36 2026 +0000\n\n    Write the README\n\n CHANGELOG.md |  2 ++\n README.md    | 28 ++++++++++++++++++++++++++++\n look.sh      | 15 +++++++++++++++\n 3 files changed, 45 insertions(+)', L('Your numbers are different.')),
       c('A text for your profile', 'mkdir -p ~/your-name\ncd ~/your-name\n' + make('README.md', F.S13_PROFILE) + '\nwc -w README.md', [['~/your-name', 'On GitHub, the repository must have exactly your user name'], ['call centre', 'Your former life is a plus: say what it gives you']], '79 README.md')
     ],
     errors: [
@@ -541,7 +542,7 @@ git log --oneline -n 3
       c('"So I check whether the web server runs."', 'systemctl is-active nginx\nsudo ss -tlnp | grep ":80 "', [['inactive', 'It is stopped'], ['No line from ss', 'Nobody listens on port 80. Both fit together']], 'inactive', bad('')),
       c('"Before I start it, I check the settings."', 'sudo nginx -t && sudo systemctl start nginx\nsystemctl is-active nginx', [['nginx -t', 'So I do not start something that is broken'], ['active', 'It runs']], 'active\nnginx: the configuration file /etc/nginx/nginx.conf syntax is ok\nnginx: configuration file /etc/nginx/nginx.conf test is successful'),
       c('"Is it good now for the guest?"', "curl -s -o /dev/null -w '%{http_code}\\n' http://chaicart.test/", [['404', 'A second fault. Always check from the beginning again']], '404'),
-      c('"The error log tells me what is missing."', 'sudo tail -n 1 /var/log/nginx/error.log | cut -d" " -f6-12', [['/var/www/chaicard', 'With a **d** at the end. A typing error']], 'open() "/var/www/chaicard/" failed (2: No such file', L('The real words can be a little different.')),
+      c('"Which folder does Nginx really use? I look into the settings."', 'grep -n "root" /etc/nginx/sites-available/chaicart', [['/var/www/chaicard', 'With a **d** at the end. A typing error'], ['Why not the error log?', 'With `try_files`, Nginx answers 404 and does not write a missing file into the error log']], '4:    root /var/www/chaicard;'),
       c('"I compare the settings with the disk."', "grep -n 'root' /etc/nginx/sites-available/chaicart\nls /var/www", [['chaicard', 'In the settings'], ['chaicart', 'On the disk']], '4:    root /var/www/chaicard;\nchaicart  html'),
       c('"One change, then check, then load."', "sudo sed -i 's/chaicard/chaicart/' /etc/nginx/sites-available/chaicart\nsudo nginx -t && sudo systemctl reload nginx\ncurl -s -o /dev/null -w '%{http_code}\\n' http://chaicart.test/", [['200', 'Now it works for the guest too'], ['Last sentence', '"I would now write a note, and add a test for this page, so that it is noticed earlier"']], '200\nnginx: the configuration file /etc/nginx/nginx.conf syntax is ok\nnginx: configuration file /etc/nginx/nginx.conf test is successful'),
       c('Your plan for the first 90 days', make('90-days.md', F.S13_DAYS) + "\ngrep '^## ' 90-days.md", [['Understand, help, carry', 'You can also show this in the interview']], '## Days 1 to 30: understand\n## Days 31 to 60: help\n## Days 61 to 90: carry')

@@ -71,7 +71,7 @@
       g('Look at what the guest sees.', '`curl -sS http://chaicart.test/`', (s, r) => was(r, /curl.*chaicart\.test/) && /refused|Failed to connect/.test(r.err + r.out), 'curl -sS http://chaicart.test/'),
       g('Does the web server run?', '`systemctl is-active nginx`', (s, r) => was(r, /systemctl/) && /inactive/.test(r.out), 'systemctl is-active nginx'),
       g('Check the settings, and start it.', '`sudo nginx -t`', s => page(s) > 0, 'sudo nginx -t && sudo systemctl start nginx'),
-      g('Find the second fault in the error log.', '`/var/log/nginx/error.log`', (s, r) => /chaicard/.test(r.out) && /error\.log|sites-available|nginx -T/.test(r.line), 'curl -s http://chaicart.test/ > /dev/null; sudo tail -n 1 /var/log/nginx/error.log'),
+      g('Find the second fault: which folder does Nginx use?', '`grep root /etc/nginx/sites-available/chaicart`', (s, r) => /chaicard/.test(r.out) && /error\.log|sites-available|nginx -T/.test(r.line), 'grep -n root /etc/nginx/sites-available/chaicart'),
       g('Repair it. The guest must see the page.', 'One change, `nginx -t`, reload, `curl`', s => page(s) === 200, "sudo sed -i 's/chaicard/chaicart/' /etc/nginx/sites-available/chaicart; sudo nginx -t && sudo systemctl reload nginx"),
       g('Write `90-days.md` with three parts.', 'Understand, help, carry', s => (text(s, '90-days.md').match(/^## /gm) || []).length >= 3, write('90-days.md', F.S13_DAYS))] }
   });
