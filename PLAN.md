@@ -59,6 +59,13 @@ Total: 117 core lessons, plus 5 optional Go lessons.
 | 13 | Final project | One complete piece of evidence |
 | 13 | Tickets, on-call work and certificates | How junior work is organised |
 
+## Second review (28 December 2026)
+
+- All 122 lessons were read again. About 100 texts were repaired: steps that could not work, wrong sample outputs, two lessons that said different things, and old versions (Alpine 3.24, registry 3, Ubuntu 24.04 in WSL). No marked quiz answer was wrong.
+- New section "Good to know next" (`js/data/extras.js`): 63 short topics under 50 lessons, for example symbolic links, mounting disks, rebase, ECS and Fargate, taints, drain, operators, load tests and job titles. They are optional: no quiz, no XP, not in the simulator. The number of lessons stays 122.
+- Previous and Next are now two large buttons with the lesson title, plus small ones at the top of each lesson. Stage and checkpoint pages have them too.
+- Added 108 public videos from the channel Abhishek.Veeramalla to 81 lessons (`js/data/videos.js`). All videos of the course were checked on YouTube, and one that had become members-only was removed.
+- Not confirmed: gnu.org was offline during the check, so four links to the Bash manual in Stage 4 could not be opened.
 ## Improvements made while building
 
 - Added a Stage 0 lesson on setting up a computer and installing software safely.
