@@ -123,6 +123,33 @@
     $$('.reveal').forEach(e => { e.classList.add('wait'); io.observe(e); });
   }
   const emptyArt = name => '<div class="emptyart" aria-hidden="true"><i></i><i></i><span>' + D.art.icon(name) + '</span></div>';
+  /* ---------- the lower part of the first page ---------- */
+  const currentStage = () => D.stages.find(s => s.ready && !s.optional && !(stageLessons(s.n).every(l => D.lessonDone(l.id)) && (D.state.checkpoints[s.n] || {}).passed));
+  // The same choice all day, another one tomorrow. "turn" keeps the three picks apart.
+  function pickOfDay(list, turn) {
+    const [y, m, d] = D.today().split('-').map(Number);
+    return list[(Math.round(Date.UTC(y, m - 1, d) / 864e5) * 7 + turn * 31) % list.length];
+  }
+  function homeMore(lessonsDone) {
+    const cur = currentStage(), upTo = cur ? cur.n : 13;
+    const known = D.lessons.filter(l => l.stage <= upTo), os = D.state.settings.os;
+    const from = l => '<p class="from"><a href="#/lesson/' + l.id + '">' + esc(l.title) + '</a></p>';
+    const word = pickOfDay(known.flatMap(l => l.terms.map(x => ({ x, l }))), 1);
+    const cmd = pickOfDay(known.flatMap(l => commandsFor(l, os).filter(c => c.cmd.length < 90 && !c.cmd.includes('\n')).map(x => ({ x, l }))), 2);
+    const iv = pickOfDay(known.flatMap(l => l.interview.map(x => ({ x, l }))), 3);
+    const start = D.weekStart(D.today());
+    const week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((name, i) => {
+      const date = D.addDays(start, i), x = D.state.days[date], on = !!(x && (x.xp || x.cards || x.steps));
+      return '<li class="' + (on ? 'ok' : '') + (date === D.today() ? ' now' : '') + '"><span aria-hidden="true">' + name + '</span><i class="tick"></i><span class="vh">' + name + ': ' + (on ? 'studied' : date > D.today() ? 'still to come' : 'no study') + '</span></li>';
+    }).join('');
+    const ls = cur ? stageLessons(cur.n) : [], done = ls.filter(l => D.lessonDone(l.id)).length;
+    return (lessonsDone < 5 ? '<section class="reveal"><h2>How a lesson works</h2><ol class="how">' + [['Read', 'One idea in simple words, with a picture and a video if you like.'], ['Do', 'A small task for ChaiCart, in the safe simulator or on your own computer.'], ['Repair', 'Something is broken. Find out why, as in a real job.'], ['Check', 'A short quiz. You can try it as often as you want.']].map(x => '<li><strong>' + x[0] + '</strong><span>' + x[1] + '</span></li>').join('') + '</ol></section>' : '') +
+      (cur ? '<section class="panel stagecard reveal"><span class="badge">' + D.art.icon(cur.n) + '</span><div><h2>You are in Stage ' + cur.n + ': ' + esc(cur.title) + '</h2><p>' + esc(cur.story) + '</p>' + meter(done, ls.length, cur.title + ' progress') + '<p class="muted">' + done + ' of ' + plural(ls.length, 'lesson') + ' done. At the end you build: ' + esc(cur.project.title) + '</p><a class="btn quiet" href="#/stage/' + cur.n + '">Open this stage</a></div></section>' : '') +
+      '<section class="reveal"><h2>Three small things for today</h2><div class="daily"><article><h3>Word</h3><p><strong>' + md(word.x[0]) + '</strong></p><p>' + md(word.x[1]) + '</p>' + from(word.l) + '</article>' +
+      '<article><h3>Command</h3><p>' + md(cmd.x.goal) + '</p><pre class="daycmd"><code>' + esc(cmd.x.cmd) + '</code></pre>' + from(cmd.l) + '</article>' +
+      '<article><h3>Interview question</h3><p><strong>' + md(iv.x[0]) + '</strong></p><details><summary>Show an answer</summary><p>' + md(iv.x[1]) + '</p></details>' + from(iv.l) + '</article></div></section>' +
+      '<section class="reveal"><h2>Your week</h2><ul class="weekdays">' + week + '</ul><p class="muted">One lesson step or one flashcard is enough for a tick. <a href="#/week">Open the weekly review</a></p></section>';
+  }
   // Plays a short exit movement, then goes on. Without motion it goes on at once.
   function leave(el, frames, ms, next) {
     if (calm() || !el.animate) { next(); return; }
@@ -395,11 +422,12 @@
         (p.items.length ? meter(done, p.items.length, 'Plan progress') + '<ul class="plan">' + rows + '</ul>' : '<p>You have finished everything in this version. Review your flashcards as they come due.</p>') +
         (all ? '<p class="good-text">Today\'s plan is finished.</p>' : '') +
         '<div class="row">' + (next && (all || !p.items.length) ? '<button type="button" class="btn" data-act="more-plan">Add 15 more minutes</button>' : '') + '<a class="btn quiet" href="#/settings">Change my daily time</a></div></section>' +
-        '<p class="muted">Your progress is saved in this browser only. <a href="#/settings">Export a copy</a> now and then.</p>' };
+        homeMore(lessonsDone) +
+        '<p class="muted">Your progress is saved in this browser only. <a href="#/settings">Export a copy</a> now and then.</p>', after: reveal };
     },
 
     roadmap() {
-      const current = D.stages.find(s => s.ready && !s.optional && !(stageLessons(s.n).every(l => D.lessonDone(l.id)) && (D.state.checkpoints[s.n] || {}).passed));
+      const current = currentStage();
       return { title: 'Roadmap', html: '<h1>Roadmap</h1><p class="lead">Fourteen stops and one optional extra, all for one shop. Each stop adds something real to ChaiCart.</p><ol class="route">' + D.stages.map(s => {
         const ls = stageLessons(s.n), done = ls.filter(l => D.lessonDone(l.id)).length, here = current && current.n === s.n;
         return '<li class="' + (s.ready ? 'open' : 'closed') + (here ? ' here' : '') + (s.ready && done === ls.length ? ' done' : '') + '"><span class="stop">' + D.art.icon(s.n) + '</span><div class="card"><span class="n">' + (s.optional ? 'Optional' : 'Stage ' + s.n) + '</span><h2>' + (s.ready ? '<a href="#/stage/' + s.n + '">' : '') + esc(s.title) + (s.ready ? '</a>' : '') + '</h2><p>' + esc(s.story) + (s.adds ? ' ' + esc(s.adds) : '') + '</p>' +
