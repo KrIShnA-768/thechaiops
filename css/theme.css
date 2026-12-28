@@ -1,0 +1,84 @@
+/* ChaiOps colours. The first three blocks are the brand palette, exactly as chosen.
+   js/app.js always sets data-theme to "light" or "dark". */
+
+/* LIGHT THEME */
+[data-theme="light"] {
+  --bg: #F3F6FF;
+  --bg-secondary: #EAF0FF;
+  --sidebar: #101F52;
+  --surface: #FFFFFF;
+  --surface-elevated: #FFFFFF;
+
+  --primary: #244CE8;
+  --secondary: #3974FF;
+  --accent: #06B6D4;
+  --accent-soft: #91B8FF;
+
+  --text-primary: #14234B;
+  --text-secondary: #64748B;
+
+  --border: #DFE7F5;
+
+  --success: #159B68;
+  --warning: #F59E0B;
+  --danger: #DC4C64;
+}
+
+/* DARK THEME */
+[data-theme="dark"] {
+  --bg: #080E20;
+  --bg-secondary: #0D1630;
+  --sidebar: #080F2B;
+  --surface: #111B35;
+  --surface-elevated: #172544;
+
+  --primary: #3974FF;
+  --secondary: #316BFF;
+  --accent: #62D9F5;
+  --accent-soft: #72A4FF;
+
+  --text-primary: #F1F5FF;
+  --text-secondary: #A6B5D1;
+
+  --border: #263653;
+
+  --success: #4ADEAA;
+  --warning: #FBBF24;
+  --danger: #FB7185;
+}
+
+/* SHARED BRAND COLORS */
+:root {
+  --brand-gradient: linear-gradient(
+    135deg,
+    #244CE8,
+    #3974FF,
+    #06B6D4
+  );
+
+  --font-family: 'Inter', "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", sans-serif; /* the names after Inter are used when it is not installed */
+  --border-radius: 16px;
+  --card-radius: 20px;
+}
+
+/* How the pages use the palette. Small text needs strong contrast (4.5 to 1),
+   so a few text shades are slightly darker or lighter than the brand colour. */
+:root {
+  --ink: var(--text-primary); --line: var(--border); --on-brand: #fff;
+  --marigold: var(--accent); --on-marigold: #0b1740;
+  --body: var(--font-family); --display: var(--font-family);
+  --mono: Consolas, "Cascadia Mono", Menlo, "Roboto Mono", monospace;
+  --term: #0b1437; --term-ink: #e6edff; --hero-ink: #fff; --tea: #f59e0b;
+}
+[data-theme="light"] {
+  --brand: var(--primary); --link: var(--primary); --muted: #5a6980;
+  --good: #0f7a51; --good-bg: #e3f6ee; --bad: #be334c; --bad-bg: #fdecef;
+  --focus: #244ce8; --hero: #101f52; --hero-2: #1e3580; --road: #c5d4f5; --road-line: #fff;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --brand: #2f66f5; --link: var(--accent-soft); --muted: var(--text-secondary);
+  --good: var(--success); --good-bg: #0f3636; --bad: var(--danger); --bad-bg: #391a30;
+  --focus: #91b8ff; --hero: #14224a; --hero-2: #22397c; --road: #263653; --road-line: #72a4ff;
+  color-scheme: dark;
+}

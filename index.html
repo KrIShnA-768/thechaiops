@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChaiOps</title>
+<meta name="description" content="A free, beginner-friendly path to junior DevOps skills through one project, ChaiCart.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/look.css">
+<script>
+  // Apply the saved theme before the page is drawn, so it does not flash.
+  var theme = 'auto';
+  try {
+    var saved = JSON.parse(localStorage.getItem('devopsquest:v1') || '{}');
+    theme = saved.settings && saved.settings.theme;
+  } catch (e) { /* no saved theme */ }
+  if (theme !== 'light' && theme !== 'dark') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = theme;
+</script>
+</head>
+<body>
+<a class="skip" href="#main" data-act="skip">Skip to content</a>
+<header class="top">
+  <a class="logo" href="#/today" aria-label="ChaiOps home"><span id="mark"></span><span aria-hidden="true">Chai<b>Ops</b></span></a>
+  <form class="search" role="search" id="searchForm">
+    <label class="vh" for="q">Search lessons, terms and commands</label>
+    <input id="q" type="search" placeholder="Search lessons and terms" autocomplete="off">
+    <button type="submit">Search</button>
+  </form>
+  <button class="theme" type="button" data-act="theme" id="themeBtn">Dark mode</button>
+</header>
+<div class="shell">
+  <nav class="nav" aria-label="Main" id="nav"></nav>
+  <main id="main" tabindex="-1"><noscript><p>ChaiOps needs JavaScript to run. Your progress stays in this browser.</p></noscript></main>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+  <h2 id="dialogTitle"></h2>
+  <p id="dialogText"></p>
+  <div class="row"><button type="button" class="btn" id="dialogYes"></button><button type="button" class="btn quiet" id="dialogNo">Cancel</button></div>
+</dialog>
+<script src="js/store.js"></script><script src="js/career.js"></script>
+<script src="js/art.js"></script>
+<script src="js/data/stages.js"></script>
+<script src="js/data/stage-00.js"></script>
+<script src="js/data/demos-00.js"></script>
+<script src="js/sim-bash.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/sim-net.js"></script>
+<script src="js/sim-db.js"></script>
+<script src="js/sim-git.js"></script>
+<script src="js/sim-py.js"></script>
+<script src="js/sim-docker.js"></script><script src="js/sim-ci.js"></script><script src="js/sim-aws.js"></script><script src="js/sim-hcl.js"></script><script src="js/sim-iac.js"></script><script src="js/sim-ansible.js"></script><script src="js/sim-k8s.js"></script><script src="js/sim-helm.js"></script><script src="js/sim-mon.js"></script><script src="js/sim-sec.js"></script><script src="js/sim-ai.js"></script><script src="js/sim-go.js"></script><script src="js/sim-gorun.js"></script><script src="js/sim-gotool.js"></script>
+<script src="js/data/stage-01.js"></script>
+<script src="js/data/demos-01.js"></script>
+<script src="js/data/sim-01.js"></script>
+<script src="js/data/stage-02.js"></script>
+<script src="js/data/demos-02.js"></script>
+<script src="js/data/sim-02.js"></script>
+<script src="js/data/stage-03.js"></script>
+<script src="js/data/stage-04.js"></script>
+<script src="js/data/demos-03.js"></script>
+<script src="js/data/demos-04.js"></script>
+<script src="js/data/sim-03.js"></script>
+<script src="js/data/sim-04.js"></script>
+<script src="js/data/stage-05.js"></script>
+<script src="js/data/demos-05.js"></script>
+<script src="js/data/sim-05.js"></script>
+<script src="js/data/stage-06.js"></script>
+<script src="js/data/demos-06.js"></script>
+<script src="js/data/sim-06.js"></script>
+<script src="js/data/stage-07.js"></script>
+<script src="js/data/demos-07.js"></script>
+<script src="js/data/sim-07.js"></script><script src="js/data/stage-08.js"></script><script src="js/data/demos-08.js"></script><script src="js/data/demos-09.js"></script><script src="js/data/demos-10.js"></script><script src="js/data/demos-11.js"></script><script src="js/data/demos-12.js"></script><script src="js/data/demos-13.js"></script><script src="js/data/demos-14.js"></script><script src="js/data/sim-08.js"></script><script src="js/data/stage-09.js"></script><script src="js/data/stage-10.js"></script><script src="js/data/stage-11.js"></script><script src="js/data/stage-12.js"></script><script src="js/data/stage-13.js"></script><script src="js/data/stage-14.js"></script><script src="js/data/sim-09.js"></script><script src="js/data/sim-10.js"></script><script src="js/data/sim-11.js"></script><script src="js/data/sim-12.js"></script><script src="js/data/sim-13.js"></script><script src="js/data/sim-14.js"></script>
+<script src="js/github.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
