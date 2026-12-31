@@ -187,3 +187,6 @@ textarea ~ .btn { margin-top: 1rem; }
 .undo > :not(summary) { margin-left: 1.1rem; margin-right: 1.1rem; } .undo ol { padding-left: 1.4rem; margin-bottom: 1rem; } .undo li { margin-bottom: 1rem; } .undo li p { margin: 0 0 .5rem; } .undo .term code { padding: 0; background: none; } .undogroup { margin-top: 2.5rem; } .ways { padding-left: 1.2rem; } .ways li { margin-bottom: .6rem; }
 @media (max-width: 500px) { .undo .where { margin-left: 1.45rem; } .undo summary .grow { flex-basis: calc(100% - 2rem); } }
 @media print { .undo .copy { display: none; } .undo .term { background: #f3f3f3; border: 1px solid #ccc; } .undo .term code { color: #000; } .undo .term pre { padding: 6pt 8pt; } .undo li { break-inside: avoid; } .undo summary { break-after: avoid; } }
+/* The undo chapter of the books */
+.undobook .cmds { list-style: decimal; padding-left: 1.4rem; } .undobook .page h2 { margin-top: 2.25rem; } .undobook .url { overflow-wrap: anywhere; font-size: .875rem; } .undoat { margin: 1.25rem 0 0; }
+@media print { .undobook .cmds { padding-left: 14pt; } .undobook .page h2 { margin-top: 16pt; } .undobook .undopart > p, .undobook h2 + p { break-after: avoid; } .undobook .note { padding: 3pt 7pt; margin: 3pt 0; border: 1pt solid #888; } .undoat { margin: 6pt 0 0; } }
