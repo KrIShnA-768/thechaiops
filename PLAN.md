@@ -31,7 +31,9 @@ Status: all stages, 0 to 14, are built and tested.
 | 13. Job preparation | 7 | Present the finished project honestly | Portfolio, resume and mock interview record |
 | Optional: Go basics | 5 | The shop needs a small, fast health-check tool | Health checker written in Go |
 
-Total: 117 core lessons, plus 5 optional Go lessons.
+| 15. MLOps (second career path) | 10 | ChaiCart wants to know how much chai it sells tomorrow | Sales forecast from data to cluster |
+
+Total: 117 core lessons, plus 10 MLOps lessons for the second career path and 5 optional Go lessons.
 
 ## Topics added by request
 
@@ -63,9 +65,18 @@ Total: 117 core lessons, plus 5 optional Go lessons.
 
 - All 122 lessons were read again. About 100 texts were repaired: steps that could not work, wrong sample outputs, two lessons that said different things, and old versions (Alpine 3.24, registry 3, Ubuntu 24.04 in WSL). No marked quiz answer was wrong.
 - New section "Good to know next" (`js/data/extras.js`): 63 short topics under 50 lessons, for example symbolic links, mounting disks, rebase, ECS and Fargate, taints, drain, operators, load tests and job titles. They are optional: no quiz, no XP, not in the simulator. The number of lessons stays 122.
+- **Undo and uninstall (`js/data/undo.js`, page `#/undo`):** step-by-step removal of everything that the lessons create or install: the whole practice server (Vagrant, WSL, Multipass), programs on the laptop, single parts per stage, and things on GitHub, Docker Hub and AWS. Each lesson that makes something shows its own steps in "Undo this on your computer". The search finds them too.
 - Previous and Next are now two large buttons with the lesson title, plus small ones at the top of each lesson. Stage and checkpoint pages have them too.
 - Added 108 public videos from the channel Abhishek.Veeramalla to 81 lessons (`js/data/videos.js`). All videos of the course were checked on YouTube, and one that had become members-only was removed.
 - Not confirmed: gnu.org was offline during the check, so four links to the Bash manual in Stage 4 could not be opened.
+
+## Third step (30 December 2026)
+
+- **MLOps (Stage 15, second career path, not optional):** DevOps and MLOps have separate roadmaps that share no lesson (`DQ.paths`), and the learner makes one of them the goal. DevOps has Stages 0 to 13. On the MLOps roadmap, step 1 is information: the DevOps subjects to know first, with links. Steps 2 to 8 are the lessons of Stage 15 in five groups, the project, and the job preparation. The mock interview has a topic for MLOps jobs. Content: pandas, a first model, repeatable training with tests, DVC, MLflow, FastAPI with Docker, GitHub Actions, Kubernetes, drift and retraining, and SageMaker next to Azure Machine Learning and the Gemini platform (Vertex AI). All scripts ran on Ubuntu 24.04, and the simulator shows the same numbers. The workflow for GitHub Actions was checked with actionlint, but did not run on the real GitHub.
+- **Study guide:** a book with the same page for each lesson, a chapter for each stage, a page for error messages, a repeat plan, and PDF print. It is made from the lessons.
+- **Same job, other names:** 43 lessons show what does the same job at AWS, Azure, Google Cloud and elsewhere.
+- **New job topics:** Active Directory and Entra ID, Azure DevOps, ticket systems and ITIL words.
+
 ## Improvements made while building
 
 - Added a Stage 0 lesson on setting up a computer and installing software safely.
