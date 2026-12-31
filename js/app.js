@@ -13,9 +13,9 @@
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   const niceDate = d => { const [y, m, x] = d.split('-').map(Number); return new Date(y, m - 1, x).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); };
 
-  const NAV = [['today', 'Today'], ['roadmap', 'Roadmap'], ['cards', 'Flashcards'], ['portfolio', 'Portfolio'], ['resume', 'Resume'], ['interview', 'Interview'], ['cheats', 'Cheat sheets'], ['terminal', 'Terminal'], ['glossary', 'Glossary'], ['week', 'Weekly review'], ['badges', 'Badges'], ['settings', 'Settings']];
-  const MORE = { resume: 'Build an honest resume', interview: 'Practise with real questions', cheats: 'Every command on one page', terminal: 'Type Linux commands safely', glossary: 'New words in simple English', week: 'Look back at your week', badges: 'See what you have earned', settings: 'Theme, daily time and backup' };
-  const MEDAL = { 'first-step': 'tick', 'first-lesson': 'glossary', fixer: 'wrench', 'full-marks': 'star', 'streak-3': 'flame', 'streak-7': 'flame', 'streak-30': 'flame', 'cards-50': 'cards', reflect: 'week', builder: 13, 'stage-0': 0, 'terminal-5': 'terminal', 'stage-1': 1, 'stage-2': 2, 'stage-3': 3, 'stage-4': 4, 'stage-5': 5, 'stage-6': 6, 'stage-7': 7, 'stage-8': 8, 'stage-9': 9, 'stage-10': 10, 'stage-11': 11, 'stage-12': 12, 'stage-13': 13, 'stage-14': 14, resume: 'resume', 'mock-5': 'interview' };
+  const NAV = [['today', 'Today'], ['roadmap', 'Roadmap'], ['book', 'Study guide'], ['cards', 'Flashcards'], ['portfolio', 'Portfolio'], ['resume', 'Resume'], ['interview', 'Interview'], ['cheats', 'Cheat sheets'], ['terminal', 'Terminal'], ['glossary', 'Glossary'], ['week', 'Weekly review'], ['badges', 'Badges'], ['undo', 'Undo and uninstall'], ['settings', 'Settings']];
+  const MORE = { book: 'One book for all lessons, also on paper', resume: 'Build an honest resume', interview: 'Practise with real questions', cheats: 'Every command on one page', terminal: 'Type Linux commands safely', glossary: 'New words in simple English', week: 'Look back at your week', badges: 'See what you have earned', undo: 'Remove what you installed or made', settings: 'Theme, daily time and backup' };
+  const MEDAL = { 'first-step': 'tick', 'first-lesson': 'glossary', fixer: 'wrench', 'full-marks': 'star', 'streak-3': 'flame', 'streak-7': 'flame', 'streak-30': 'flame', 'cards-50': 'cards', reflect: 'week', builder: 13, 'stage-0': 0, 'terminal-5': 'terminal', 'stage-1': 1, 'stage-2': 2, 'stage-3': 3, 'stage-4': 4, 'stage-5': 5, 'stage-6': 6, 'stage-7': 7, 'stage-8': 8, 'stage-9': 9, 'stage-10': 10, 'stage-11': 11, 'stage-12': 12, 'stage-13': 13, 'stage-14': 14, 'stage-15': 15, resume: 'resume', 'mock-5': 'interview' };
   const MOBILE = ['today', 'roadmap', 'cards', 'portfolio'];
 
   /* ---------- small helpers ---------- */
@@ -63,11 +63,15 @@
   const miniPager = (prev, next, where) => '<nav class="mini" aria-label="Quick lesson steps"><span>' + where + '</span>' + [[prev, 'prev', 'Previous'], [next, 'next', 'Next']].map(([x, cls, word]) => x ? '<a class="' + cls + '" href="' + x[0] + '" aria-label="' + esc(word + ': ' + x[2]) + '" title="' + esc(x[2]) + '">' + (cls === 'prev' ? ARROW + '<b>' + word + '</b>' : '<b>' + word + '</b>' + ARROW) + '</a>' : '').join('') + '</nav>';
   // The pages before and after a lesson. A stage ends with its checkpoint.
   function around(l) {
-    const all = D.lessons, i = all.indexOf(l), p = all[i - 1], n = all[i + 1];
+    const all = roadOf(l.stage).flatMap(s => stageLessons(s.n)), i = all.indexOf(l), p = all[i - 1], n = all[i + 1];
     return [p ? ['#/lesson/' + p.id, p.stage === l.stage ? 'Previous lesson' : 'Previous stage', p.title] : null,
       n && n.stage === l.stage ? ['#/lesson/' + n.id, 'Next lesson', n.title] : ['#/checkpoint/' + l.stage, 'End of stage ' + l.stage, 'Take the checkpoint']];
   }
-  const stageSide = (n, label) => { const s = D.stages.find(x => x.n === n && x.ready); return s ? ['#/stage/' + n, label, s.title] : null; };
+  // The roadmap that a stage is on. Go is on none, so it stands alone.
+  const roadOf = n => Object.keys(D.paths).map(k => D.route(k)).find(r => r.some(s => s.n === n)) || D.stages.filter(s => s.n === n);
+  // The stage before (-1) or after (1) on the same roadmap.
+  const sideStage = (n, d) => { const r = roadOf(n); return r[r.findIndex(s => s.n === n) + d] || null; };
+  const stageSide = (n, d, label) => { const s = sideStage(n, d); return s ? ['#/stage/' + s.n, label, s.title] : null; };
 
   /* ---------- motion and examples ---------- */
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -86,7 +90,7 @@
     const base = box.getBoundingClientRect();
     const pts = $$('.stop', box).map(e => { const r = e.getBoundingClientRect(); return [r.left - base.left + r.width / 2, r.top - base.top + r.height / 2]; });
     const path = list => list.map((p, i) => { if (!i) return 'M' + p.join(' '); const q = list[i - 1], m = (q[1] + p[1]) / 2; return 'C' + q[0] + ' ' + m + ' ' + p[0] + ' ' + m + ' ' + p.join(' '); }).join('');
-    const doneTo = $$('li', box).findIndex(li => !li.classList.contains('done'));
+    const doneTo = [...box.children].filter(x => x.matches('li')).map(x => (x.classList.contains('info') ? { classList: { contains: () => true } } : x)).findIndex(li => !li.classList.contains('done'));
     box.insertAdjacentHTML('afterbegin', '<svg class="road" aria-hidden="true"><path class="r1" d="' + path(pts) + '"/>' + (doneTo > 0 ? '<path class="r3" d="' + path(pts.slice(0, doneTo + 1)) + '"/>' : '') + '<path class="r2" d="' + path(pts) + '"/></svg><div class="traveller" aria-hidden="true">' + D.art.cup + '</div>');
     startTrip(box, pts);
   }
@@ -124,15 +128,15 @@
   }
   const emptyArt = name => '<div class="emptyart" aria-hidden="true"><i></i><i></i><span>' + D.art.icon(name) + '</span></div>';
   /* ---------- the lower part of the first page ---------- */
-  const currentStage = () => D.stages.find(s => s.ready && !s.optional && !(stageLessons(s.n).every(l => D.lessonDone(l.id)) && (D.state.checkpoints[s.n] || {}).passed));
+  const currentStage = k => D.route(k).find(s => s.ready && !(stageLessons(s.n).every(l => D.lessonDone(l.id)) && (D.state.checkpoints[s.n] || {}).passed));
   // The same choice all day, another one tomorrow. "turn" keeps the three picks apart.
   function pickOfDay(list, turn) {
     const [y, m, d] = D.today().split('-').map(Number);
     return list[(Math.round(Date.UTC(y, m - 1, d) / 864e5) * 7 + turn * 31) % list.length];
   }
   function homeMore(lessonsDone) {
-    const cur = currentStage(), upTo = cur ? cur.n : 13;
-    const known = D.lessons.filter(l => l.stage <= upTo), os = D.state.settings.os;
+    const cur = currentStage(), way = D.route(), upTo = cur ? way.indexOf(cur) : way.length - 1;
+    const known = way.slice(0, upTo + 1).flatMap(s => stageLessons(s.n)), os = D.state.settings.os;
     const from = l => '<p class="from"><a href="#/lesson/' + l.id + '">' + esc(l.title) + '</a></p>';
     const word = pickOfDay(known.flatMap(l => l.terms.map(x => ({ x, l }))), 1);
     const cmd = pickOfDay(known.flatMap(l => commandsFor(l, os).filter(c => c.cmd.length < 90 && !c.cmd.includes('\n')).map(x => ({ x, l }))), 2);
@@ -221,7 +225,10 @@
     const cur = route().name;
     const due = D.dueCards().length;
     const link = ([id, name], cls) => '<li class="' + cls + '"><a href="#/' + id + '"' + (cur === id ? ' aria-current="page"' : '') + '>' + name + (id === 'cards' && due ? ' <span class="count" aria-label="' + due + ' due">' + due + '</span>' : '') + '</a></li>';
-    $('#nav').innerHTML = '<ul>' + NAV.map(n => link(n, MOBILE.includes(n[0]) ? '' : 'wide')).join('') + link(['more', 'More'], 'narrow') + '</ul>';
+    const at = route(), shown = cur === 'roadmap' ? at.arg || D.goal() : '';
+    // Wide screens show both roadmaps in the menu. A phone shows one entry, and the two tabs on the page.
+    const roads = link(['roadmap', 'Roadmap'], 'narrow') + Object.keys(D.paths).map(k => '<li class="wide"><a href="#/roadmap/' + k + '"' + (shown === k ? ' aria-current="page"' : '') + '>' + D.paths[k].name + ' roadmap</a></li>').join('');
+    $('#nav').innerHTML = '<ul>' + NAV.map(n => (n[0] === 'roadmap' ? roads : link(n, MOBILE.includes(n[0]) ? '' : 'wide'))).join('') + link(['more', 'More'], 'narrow') + '</ul>';
   }
   function route() {
     const raw = location.hash.replace(/^#\/?/, '');
@@ -402,6 +409,50 @@
     box.innerHTML = r.problem ? '<p>' + esc(r.problem) + '</p>' : r.items.length ? '<ul class="links">' + r.items.map(i => '<li>' + esc(i.text) + '<br><span class="muted">' + niceDate(i.date) + ', </span>' + ext(i.url, i.repo) + '</li>').join('') + '</ul>' : '<p>There is no public activity yet. Push a commit to a public repository.</p>';
   }
 
+  // Each career has its own page. The goal steers the daily plan; the saved progress never changes.
+  const roadTabs = k => '<nav class="tabs roads" aria-label="Roadmaps">' + Object.keys(D.paths).map(x => '<a href="#/roadmap/' + x + '"' + (x === k ? ' aria-current="page"' : '') + '>' + D.paths[x].name + '<span class="vh"> roadmap</span></a>').join('') + '</nav>';
+  function roadGoal(k) {
+    const p = D.paths[k], on = D.goal() === k, way = D.route(k), all = way.flatMap(s => stageLessons(s.n)), done = all.filter(l => D.lessonDone(l.id)).length;
+    return '<section class="panel path' + (on ? ' on' : '') + '"><p>' + p.text + '</p><p><strong>Jobs to look for:</strong> ' + p.jobs + '.</p>' + meter(done, all.length, p.name + ' roadmap progress') + '<p class="muted">' + done + ' of ' + plural(all.length, 'lesson') + ' done</p>' +
+      (on ? '<p><strong>This is your goal.</strong> Your daily plan follows this roadmap.</p>' : '<button type="button" class="btn" data-act="set-path" data-path="' + k + '">Make ' + p.name + ' my goal</button>') + '</section>';
+  }
+  // One step on the road: number and state in one line, then title and content.
+  const stop = (cls, icon, n, state, title, body) => '<li class="' + cls + '"><span class="stop">' + D.art.icon(icon) + '</span><div class="card"><p class="n"><span>' + n + '</span><span class="state">' + state + '</span></p><h2>' + title + '</h2>' + body + '</div></li>';
+  const stepState = (here, done, some) => done ? 'Done' : here ? (some ? 'You are here' : 'Next') : '';
+  // DevOps: one step is one stage.
+  function stageSteps(p, k) {
+    const way = D.route(k), current = currentStage(k);
+    return way.map((s, at) => {
+      const ls = stageLessons(s.n), done = ls.filter(l => D.lessonDone(l.id)).length, here = current && current.n === s.n;
+      return stop('open' + (here ? ' here' : '') + (done === ls.length ? ' done' : ''), s.n, 'Step ' + (at + 1) + ' of ' + way.length + ' (Stage ' + s.n + ')', stepState(here, done === ls.length, done), '<a href="#/stage/' + s.n + '">' + esc(s.title) + '</a>',
+        '<p>' + esc(p.why[s.n]) + '</p>' + (s.adds ? '<p class="muted">' + esc(s.adds) + '</p>' : '') + meter(done, ls.length, s.title + ' progress') + '<p class="muted">' + done + ' of ' + plural(ls.length, 'lesson') + ' done</p>');
+    }).join('');
+  }
+  // MLOps: step 1 is only information. The other steps are lessons, the project and the job.
+  const needList = (p, list) => '<ul class="needs">' + list.map(n => '<li><a href="#/stage/' + n + '">' + esc(D.stages.find(s => s.n === n).title) + '</a><span class="muted">' + esc(p.why[n].charAt(0).toUpperCase() + p.why[n].slice(1)) + '</span></li>').join('') + '</ul>';
+  function jobSteps(p) {
+    const total = p.steps.length + 1, need = p.needs.flatMap(stageLessons), known = need.filter(l => D.lessonDone(l.id)).length;
+    const passed = n => !!(D.state.checkpoints[n] || {}).passed, sent = n => D.state.submissions.some(w => w.stage === n), talked = D.state.mock.some(m => /^MLOps job/.test(m.topic));
+    // Every row of a step: [address, name, done, note]. "null" means that the app cannot know it.
+    const rowsOf = s => s.lessons ? s.lessons.map(id => { const l = D.lesson(id); return ['#/lesson/' + id, l.title, D.lessonDone(id), 'about ' + l.minutes + ' min']; })
+      : s.project !== undefined ? [['#/checkpoint/' + s.project, 'Checkpoint', passed(s.project), '10 questions'], ['#/stage/' + s.project, D.stages.find(x => x.n === s.project).project.title, sent(s.project), 'Project']]
+      : [['#/interview', 'Practice the topic "MLOps job"', talked, 'Interview'], ['#/resume', 'Make your MLOps resume', null, 'Resume']];
+    const steps = p.steps.map(rowsOf), state = steps.map(rows => rows.every(x => x[2] !== false)), at = state.indexOf(false);
+    return stop('open info', 'glossary', 'Step 1 of ' + total, 'Information', 'What you need from DevOps', '<p>An MLOps job builds on these subjects. The lessons are on the <a href="#/roadmap/devops">DevOps roadmap</a>.</p><h3>Know this first</h3>' + needList(p, p.needs) + '<h3>Good at the end</h3>' + needList(p, p.later) +
+        '<p class="tip">' + (known < need.length ? '<strong>New to most of this?</strong> Start with the DevOps roadmap. You have done ' + known + ' of these ' + plural(need.length, 'lesson') + '.' : '<strong>You are ready for step 2.</strong> You have done all of these lessons.') + '</p>') +
+      p.steps.map((s, i) => {
+        const rows = steps[i], here = i === at, some = rows.some(x => x[2]), go = here && rows.find(x => x[2] === false);
+        return stop('open' + (here ? ' here' : '') + (state[i] ? ' done' : ''), s.icon, 'Step ' + (i + 2) + ' of ' + total, stepState(here, state[i], some), esc(s.title), '<p>' + esc(s.text) + '</p><ul class="plan">' +
+          rows.map(x => '<li class="' + (x[2] ? 'ok' : '') + '"><a href="' + x[0] + '"><span class="tick" aria-hidden="true"></span><span class="grow">' + esc(x[1]) + '</span><span class="muted">' + (x[2] ? 'Done' : x[3]) + '</span></a></li>').join('') + '</ul>' + (go ? '<p><a class="btn" href="' + go[0] + '">' + (some ? 'Continue' : 'Start') + ' this step</a></p>' : ''));
+      }).join('');
+  }
+  /* ---------- undo and uninstall ---------- */
+  const WHERE = { server: 'In the practice server', laptop: 'On your own computer', web: 'On the internet' };
+  const undoItem = (x, open) => '<details class="undo" id="undo-' + x.id + '"' + (open ? ' open' : '') + '><summary><span class="grow">' + md(x.title) + '</span><span class="where">' + WHERE[x.where] + '</span></summary><p><strong>What is there now:</strong> ' + md(x.made) + '</p>' + (x.note ? '<p class="note warn">' + md(x.note) + '</p>' : '') +
+    '<ol>' + x.steps.map(s => '<li><p>' + md(s[0]) + '</p>' + (s[1] ? '<div class="term"><pre><code>' + esc(s[1]) + '</code></pre><button type="button" class="copy" data-act="copy" data-text="' + esc(s[1]) + '">Copy</button></div>' : '') + '</li>').join('') + '</ol></details>';
+  // On paper nobody can open a box, so all of them open before printing.
+  addEventListener('beforeprint', () => $$('details.undo').forEach(d => { d.open = true; }));
+
   /* ---------- pages ---------- */
   const views = {
     today() {
@@ -412,34 +463,30 @@
       }).join('');
       const next = D.nextItems().length, all = p.items.length > 0 && done === p.items.length;
       const now = p.items.find(k => !D.planItemDone(k)), nowItem = now && planItem(now);
-      const lessonsDone = D.lessons.filter(l => D.lessonDone(l.id)).length, part = Math.round(lessonsDone / D.lessons.length * 100);
+      const mine = D.route().flatMap(s => stageLessons(s.n)), lessonsDone = mine.filter(l => D.lessonDone(l.id)).length, part = Math.round(lessonsDone / mine.length * 100);
       return { title: 'Today', html:
-        '<section class="hero"><div><h1>' + (s.xp ? 'Back at the cart' : 'Learn DevOps, one chai at a time') + '</h1><p class="lead">' + (s.xp ? 'ChaiCart is open. Here is your next small job.' : 'ChaiCart is a small tea shop that we made up. You will take it from one web page to a shop that can serve a festival crowd.') + '</p>' +
+        '<section class="hero"><div><h1>' + (s.xp ? 'Back at the cart' : 'Learn DevOps and MLOps, one chai at a time') + '</h1><p class="lead">' + (s.xp ? 'ChaiCart is open. Here is your next small job.' : 'ChaiCart is a small tea shop that we made up. You will take it from one web page to a shop that can serve a festival crowd.') + '</p>' +
         (nowItem ? '<a class="btn sun" href="' + nowItem.href + '">' + (s.xp ? 'Continue: ' + esc(nowItem.name) : 'Start my first lesson') + '</a>' : '<a class="btn sun" href="#/roadmap">See the roadmap</a>') + '</div>' + D.art.cart + '</section>' +
-        '<dl class="stats"><div><dt>Streak</dt><dd>' + plural(streak, 'day') + '</dd></div><div><dt>XP</dt><dd data-xp="' + s.xp + '">' + s.xp + '</dd></div><div><dt>Lessons done</dt><dd>' + lessonsDone + ' of ' + D.lessons.length + '</dd></div></dl>' +
-        '<div class="journey" style="--p:' + part + '%" role="img" aria-label="' + part + '% of the lessons in this version are done"><div class="line"><i></i></div>' + D.art.cup + '</div>' +
-        '<section class="panel"><h2>Your plan for ' + s.settings.minutes + ' minutes</h2>' +
-        (p.items.length ? meter(done, p.items.length, 'Plan progress') + '<ul class="plan">' + rows + '</ul>' : '<p>You have finished everything in this version. Review your flashcards as they come due.</p>') +
+        '<dl class="stats"><div><dt>Streak</dt><dd>' + plural(streak, 'day') + '</dd></div><div><dt>XP</dt><dd data-xp="' + s.xp + '">' + s.xp + '</dd></div><div><dt>Lessons done</dt><dd>' + lessonsDone + ' of ' + mine.length + '</dd></div></dl>' +
+        '<div class="journey" style="--p:' + part + '%" role="img" aria-label="' + part + '% of the lessons for your goal are done"><div class="line"><i></i></div>' + D.art.cup + '</div>' +
+        '<section class="panel"><h2>Your plan for ' + s.settings.minutes + ' minutes</h2><p class="muted">Your goal: ' + D.paths[D.goal()].name + '. <a href="#/roadmap">Change it</a></p>' +
+        (p.items.length ? meter(done, p.items.length, 'Plan progress') + '<ul class="plan">' + rows + '</ul>' : '<p>You have finished everything for your goal. Review your flashcards as they come due, or open the <a href="#/roadmap/' + (D.goal() === 'mlops' ? 'devops' : 'mlops') + '">other roadmap</a>.</p>') +
         (all ? '<p class="good-text">Today\'s plan is finished.</p>' : '') +
         '<div class="row">' + (next && (all || !p.items.length) ? '<button type="button" class="btn" data-act="more-plan">Add 15 more minutes</button>' : '') + '<a class="btn quiet" href="#/settings">Change my daily time</a></div></section>' +
         homeMore(lessonsDone) +
         '<p class="muted">Your progress is saved in this browser only. <a href="#/settings">Export a copy</a> now and then.</p>', after: reveal };
     },
 
-    roadmap() {
-      const current = currentStage();
-      return { title: 'Roadmap', html: '<h1>Roadmap</h1><p class="lead">Fourteen stops and one optional extra, all for one shop. Each stop adds something real to ChaiCart.</p><ol class="route">' + D.stages.map(s => {
-        const ls = stageLessons(s.n), done = ls.filter(l => D.lessonDone(l.id)).length, here = current && current.n === s.n;
-        return '<li class="' + (s.ready ? 'open' : 'closed') + (here ? ' here' : '') + (s.ready && done === ls.length ? ' done' : '') + '"><span class="stop">' + D.art.icon(s.n) + '</span><div class="card"><span class="n">' + (s.optional ? 'Optional' : 'Stage ' + s.n) + '</span><h2>' + (s.ready ? '<a href="#/stage/' + s.n + '">' : '') + esc(s.title) + (s.ready ? '</a>' : '') + '</h2><p>' + esc(s.story) + (s.adds ? ' ' + esc(s.adds) : '') + '</p>' +
-          (s.ready ? meter(done, ls.length, s.title + ' progress') + '<p class="muted">' + done + ' of ' + plural(ls.length, 'lesson') + ' done' + (here ? '. You are here.' : '') + '</p>' : '<p class="muted">' + plural(s.count, 'lesson') + ' planned. Not in this version.</p>') + '</div></li>';
-      }).join('') + '</ol>', after: drawRoad };
+    roadmap(r) {
+      const k = r.arg || D.goal(), p = Object.keys(D.paths).includes(k) ? D.paths[k] : null;
+      if (!p) return null;
+      return { title: p.name + ' roadmap', html: roadTabs(k) + '<h1>' + p.name + ' roadmap</h1><p class="lead">' + p.lead + '</p>' + roadGoal(k) + '<ol class="route">' + (p.steps ? jobSteps(p) : stageSteps(p, k)) + '</ol>' + (k === 'devops' ? '<p class="muted">An extra, if you like programming: <a href="#/stage/14">Go basics</a>.</p>' : ''), after: drawRoad };
     },
-
     stage(r) {
       const s = D.stages.find(x => String(x.n) === r.arg);
       if (!s || !s.ready) return null;
       const c = D.state.checkpoints[s.n] || {}, mine = D.state.submissions.filter(x => x.stage === s.n);
-      return { title: 'Stage ' + s.n, html: '<p class="crumb"><a href="#/roadmap">Roadmap</a></p><h1>Stage ' + s.n + ': ' + esc(s.title) + '</h1><p class="lead">' + esc(s.story) + '</p><h2>Lessons</h2><ol class="lessons">' +
+      return { title: 'Stage ' + s.n, html: '<p class="crumb"><a href="#/roadmap">Roadmap</a></p><h1>Stage ' + s.n + ': ' + esc(s.title) + '</h1><p class="lead">' + esc(s.story) + '</p>' + (D.route().includes(s) ? (D.paths[D.goal()].why[s.n] ? '<p class="whyjob"><strong>For ' + D.paths[D.goal()].name + ':</strong> ' + esc(D.paths[D.goal()].why[s.n]) + '</p>' : '') : '<p class="note">' + (s.optional ? 'This stage is an extra. No roadmap needs it.' : 'This stage is on the <a href="#/roadmap/' + (D.goal() === 'mlops' ? 'devops' : 'mlops') + '">' + D.paths[D.goal() === 'mlops' ? 'devops' : 'mlops'].name + ' roadmap</a>. ' + ((D.paths[D.goal()].needs || []).includes(s.n) ? 'MLOps needs it too: ' + esc(D.paths.mlops.why[s.n]) + '.' : 'Your goal is ' + D.paths[D.goal()].name + '.')) + '</p>') + '<h2>Lessons</h2><ol class="lessons">' +
         stageLessons(s.n).map(l => { const n = D.STEPS.filter(k => D.stepDone(l.id, k)).length; return '<li><a href="#/lesson/' + l.id + '"><span class="grow"><strong>' + esc(l.title) + '</strong><br><span class="muted">' + md(l.goal) + '</span></span><span class="muted">' + (n === 4 ? 'Done' : n ? n + ' of 4 steps' : 'about ' + l.minutes + ' min') + '</span></a></li>'; }).join('') +
         '</ol><section class="panel"><h2>Checkpoint</h2><p>Ten mixed questions from this stage. You need 80% to pass. You may take it early to test what you already know.</p><p class="muted">' + (c.passed ? 'Passed on ' + niceDate(c.passed) + '. ' : '') + (c.best !== undefined ? 'Best score: ' + c.best + '%.' : 'Not taken yet.') + '</p><a class="btn" href="#/checkpoint/' + s.n + '">' + (c.passed ? 'Take it again' : 'Start checkpoint') + '</a></section>' +
         '<section class="panel" id="project"><h2>Stage project: ' + esc(s.project.title) + '</h2><p>' + md(s.project.brief) + '</p><ol class="todo">' + s.project.steps.map(x => '<li>' + md(x) + '</li>').join('') + '</ol>' +
@@ -448,7 +495,7 @@
         '<label for="wTitle">Title</label><input id="wTitle" maxlength="140" value="' + esc(s.project.title) + '">' +
         '<label for="wSum">What did you make? (at least 40 characters)</label><textarea id="wSum" rows="4" maxlength="3000"></textarea>' +
         '<label for="wLearn">What did you learn, and what went wrong?</label><textarea id="wLearn" rows="3" maxlength="3000"></textarea>' +
-        '<label for="wUrl">Link (optional, starts with https://)</label><input id="wUrl" type="url" inputmode="url"><p class="err" role="alert"></p><button class="btn" type="submit">Add to my portfolio</button></form><p class="muted">The app cannot check your work. Submit only what you made yourself.</p></section>' + pager(stageSide(s.n - 1, 'Previous stage'), stageSide(s.n + 1, 'Next stage')) };
+        '<label for="wUrl">Link (optional, starts with https://)</label><input id="wUrl" type="url" inputmode="url"><p class="err" role="alert"></p><button class="btn" type="submit">Add to my portfolio</button></form><p class="muted">The app cannot check your work. Submit only what you made yourself.</p></section>' + pager(stageSide(s.n, -1, 'Previous stage'), stageSide(s.n, 1, 'Next stage')) };
     },
 
     lesson(r) {
@@ -467,6 +514,7 @@
         sec('s-commands', 'Commands, part by part', '<p>' + md(l.commandIntro) + '</p><div id="cmds">' + commandList(l) + '</div>') +
         (D.missions[l.id] ? sec('s-sim', 'Practise in the simulator', '<p>' + md(D.missions[l.id].intro) + '</p>' + simBlock(l.id)) : '') +
         sec('s-errors', 'Common errors', l.errors.map(e => '<details><summary>' + md(e[0]) + '</summary><p><strong>Cause:</strong> ' + md(e[1]) + '</p><p><strong>Fix:</strong> ' + md(e[2]) + '</p></details>').join('')) +
+        (D.same[l.id] ? sec('s-same', 'Same job, other names', book.same(l)) : '') +
         (l.extra && l.extra.length ? sec('s-extra', 'Good to know next', extraBlock(l)) : '') +
         sec('s-more', 'Read and watch', '<h3>Documentation</h3>' + docList(l) + '<h3>Videos</h3>' + videoList(l)) +
         '<p id="readBox">' + (read ? '<span class="good-text">Lesson read. Its flashcards are unlocked.</span>' : '<button type="button" class="btn" data-act="read" data-id="' + l.id + '">I have read this lesson</button>') + '</p>' +
@@ -474,6 +522,7 @@
         sec('s-fix', 'Break-and-fix challenge', fixBlock(l)) +
         sec('s-quiz', 'Quiz', '<p>Pass mark: 75%.' + (rec.quiz ? ' Your best score: ' + rec.quiz.best + '%.' : '') + '</p><div id="quizBox">' + quizForm('lesson:' + l.id, l.quiz, 75, 'Check my answers') + '</div>') +
         sec('s-interview', 'Interview questions', '<p>Answer out loud first. Then open the sample answer.</p>' + l.interview.map(x => '<details><summary>' + md(x[0]) + '</summary><p>' + md(x[1]) + '</p></details>').join('')) +
+        (D.undoFor(l.id).length ? sec('s-undo', 'Undo this on your computer', '<p>Here is how to remove what you made or installed in this lesson. Later lessons may still need it, so there is no hurry.</p>' + D.undoFor(l.id).map(x => undoItem(x)).join('') + '<p><a href="#/undo">Undo everything at once</a></p>') : '') +
         sec('s-notes', 'My notes', '<label for="notes">Saved in this browser as you type</label><textarea id="notes" rows="7" maxlength="20000" data-notes="' + l.id + '">' + esc(rec.notes) + '</textarea><p class="muted" id="noteState" role="status"></p>') +
         '</article>' + pager(prev, next) };
     },
@@ -481,7 +530,7 @@
     checkpoint(r) {
       const s = D.stages.find(x => String(x.n) === r.arg);
       if (!s || !s.ready) return null;
-      return { title: 'Checkpoint', html: '<p class="crumb"><a href="#/stage/' + s.n + '">Stage ' + s.n + '</a></p><h1>Stage ' + s.n + ' checkpoint</h1><p class="lead">Ten mixed questions. Pass mark: 80%.</p><div id="quizBox">' + quizForm('check:' + s.n, shuffle(stageLessons(s.n).flatMap(l => l.quiz)).slice(0, 10), 80, 'Finish checkpoint') + '</div>' + pager(['#/stage/' + s.n, 'Back to', 'Stage ' + s.n + ': ' + s.title], stageSide(s.n + 1, 'Next stage')) };
+      return { title: 'Checkpoint', html: '<p class="crumb"><a href="#/stage/' + s.n + '">Stage ' + s.n + '</a></p><h1>Stage ' + s.n + ' checkpoint</h1><p class="lead">Ten mixed questions. Pass mark: 80%.</p><div id="quizBox">' + quizForm('check:' + s.n, shuffle(stageLessons(s.n).flatMap(l => l.quiz)).slice(0, 10), 80, 'Finish checkpoint') + '</div>' + pager(['#/stage/' + s.n, 'Back to', 'Stage ' + s.n + ': ' + s.title], stageSide(s.n, 1, 'Next stage')) };
     },
 
     cards() {
@@ -540,12 +589,23 @@
       const sel = (id, label, opts, val, help) => '<label for="' + id + '">' + label + '</label><select id="' + id + '" data-set="' + id + '">' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>' + (help ? '<p class="muted">' + help + '</p>' : '');
       return { title: 'Settings', html: '<h1>Settings</h1><section class="panel"><h2>Learning</h2>' +
         sel('minutes', 'Daily study time', [[15, '15 minutes'], [30, '30 minutes'], [60, '60 minutes']], s.minutes, 'Changing this makes a new plan for today.') +
+        sel('path', 'The job that I prepare for', Object.keys(D.paths).map(k => [k, D.paths[k].name]), s.path, 'Your daily plan follows the roadmap of this job. Your progress stays.') +
         sel('os', 'Your computer', [['win', OS.win], ['unix', OS.unix]], s.os, 'Using only a phone? You can read, take quizzes and review cards. The hands-on tasks need a computer.') +
         sel('theme', 'Colours', [['auto', 'Same as my device'], ['light', 'Light'], ['dark', 'Dark']], s.theme) + '</section><section class="panel"><h2>Videos</h2>' +
         sel('lang', 'Video language', [['any', 'Any language'], ['en', 'English'], ['hi', 'Hindi']], s.lang) +
         sel('teacher', 'Favourite teacher or channel', [['any', 'Any teacher']].concat(teachers.map(t => [t, t])), s.teacher, 'Lessons without a match show the other videos.') + '</section>' +
         '<form class="panel" id="ghForm" novalidate><h2>GitHub</h2><label for="ghName">My GitHub name (optional)</label><input id="ghName" maxlength="39" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(s.github) + '"><p class="muted">Your portfolio page then shows your public activity. For this, your browser sends this name to api.github.com. Nothing else is sent. Leave it empty to switch it off.</p><p class="err" role="alert"></p><button class="btn" type="submit">Save the name</button></form>' +
         '<section class="panel"><h2>Your data</h2><p>Progress and notes stay in this browser. Clearing browser data deletes them, so keep an export.</p><div class="row"><button type="button" class="btn" data-act="export">Export my progress</button><label class="btn quiet file" for="importFile">Import a file<input id="importFile" type="file" accept="application/json,.json"></label></div><p class="err" id="importErr" role="alert"></p><p class="muted">The export file contains your notes. Share it only with people you trust.</p><button type="button" class="btn quiet danger" data-act="reset">Delete all my progress</button></section>' };
+    },
+
+    undo(r) {
+      return { title: 'Undo and uninstall', html: '<h1>Undo and uninstall</h1><p class="lead">Remove everything that you made or installed for this course, step by step.</p>' +
+        '<section class="panel"><h2>Which way is right for you?</h2><ul class="ways"><li><strong>I am finished, everything can go.</strong> Do <a href="#/undo/save">save your work</a>, then delete the server: <a href="#/undo/vagrant-box">Vagrant</a>, <a href="#/undo/wsl">WSL</a> or <a href="#/undo/multipass">Multipass</a>. Then look at <a href="#/undo/folder">your own computer</a> and <a href="#/undo/github">the internet</a>.</li><li><strong>I need space on the disk.</strong> Start with <a href="#/undo/images">Docker images</a>, <a href="#/undo/ollama">the AI model</a> and <a href="#/undo/k3d">the cluster</a>. They are the biggest.</li><li><strong>I used a real cloud account.</strong> Go to <a href="#/undo/aws-real">AWS</a> first. It is the only part that can cost money.</li></ul></section>' +
+        '<section class="panel"><h2>Three rules before you delete</h2><ol class="todo"><li><strong>Look first.</strong> Open the part and read all its steps before you run the first one.</li><li><strong>Save first.</strong> A deleted file, volume or server does not go to the bin.</li><li><strong>Delete only what you know.</strong> Did you have a program before this course? Then keep it.</li></ol></section>' +
+        '<p><button type="button" class="btn quiet" data-act="print">Print all steps</button></p>' +
+        D.undo.map(g => '<section class="undogroup"><h2>' + esc(g.title) + '</h2><p>' + md(g.text) + '</p>' + g.items.map(x => undoItem(x, x.id === r.arg)).join('') + '</section>').join('') +
+        '<section><h2>Official pages</h2><ul class="links">' + D.undoLinks.map(x => '<li>' + ext(x[1], x[0]) + '</li>').join('') + '</ul><p class="muted">Opened and checked on ' + niceDate('2026-12-30') + '.</p></section>',
+        after: () => { const el = r.arg && document.getElementById('undo-' + r.arg); if (el) setTimeout(() => { el.scrollIntoView(); $('summary', el).focus({ preventScroll: true }); }, 0); } };
     },
 
     search(r) {
@@ -555,10 +615,12 @@
       if (!words.length) return { title: 'Search', html: html + '<p>Type a word in the search box, such as "server" or "path".</p>' };
       const ls = D.lessons.map(l => ({ l, score: hit(l.title) ? 2 : hit([l.title, l.goal, l.why.join(' '), l.explain.flat(3).join(' '), l.analogy, l.terms.flat().join(' '), (l.extra || []).map(x => x.title + ' ' + x.text.join(' ')).join(' '), l.errors.flat().join(' '), l.commands.map(c => c.goal + ' ' + c.cmd).join(' ')].join(' ')) ? 1 : 0 })).filter(x => x.score).sort((a, b) => b.score - a.score);
       const ts = D.lessons.flatMap(l => l.terms.filter(t => hit(t.join(' '))).map(t => ({ t, l })));
+      const us = D.undo.flatMap(g => g.items).filter(x => hit('undo uninstall remove delete ' + x.title + ' ' + x.made + ' ' + x.id));
       const seen = new Set();
       const cs = D.lessons.flatMap(l => l.commands.filter(c => hit(c.goal + ' ' + c.cmd)).map(c => ({ c, l }))).filter(x => !seen.has(x.c.cmd) && seen.add(x.c.cmd));
-      html += '<p class="lead">' + plural(ls.length + ts.length + cs.length, 'result') + ' for "' + esc(q) + '"</p>';
-      if (!ls.length && !ts.length && !cs.length) html += '<p>Try a shorter word, or look in the <a href="#/glossary">glossary</a>.</p>';
+      html += '<p class="lead">' + plural(ls.length + ts.length + cs.length + us.length, 'result') + ' for "' + esc(q) + '"</p>';
+      if (!ls.length && !ts.length && !cs.length && !us.length) html += '<p>Try a shorter word, or look in the <a href="#/glossary">glossary</a>.</p>';
+      if (us.length) html += '<h2>Undo and uninstall</h2><ul class="links">' + us.map(x => '<li><a href="#/undo/' + x.id + '">' + md(x.title) + '</a><br><span class="muted">' + WHERE[x.where] + '</span></li>').join('') + '</ul>';
       if (ls.length) html += '<h2>Lessons</h2><ul class="links">' + ls.map(x => '<li><a href="#/lesson/' + x.l.id + '">' + esc(x.l.title) + '</a><br><span class="muted">' + md(x.l.goal) + '</span></li>').join('') + '</ul>';
       if (ts.length) html += '<h2>Words</h2><dl class="terms">' + ts.map(x => '<div><dt>' + md(x.t[0]) + '</dt><dd>' + md(x.t[1]) + '</dd></div>').join('') + '</dl>';
       if (cs.length) html += '<h2>Commands</h2><ul class="links">' + cs.map(x => '<li><code>' + esc(x.c.cmd) + '</code><br><span class="muted">' + md(x.c.goal) + ' (' + (OS[x.c.os] || 'All computers') + '). </span><a href="#/lesson/' + x.l.id + '/commands">Open lesson<span class="vh">: ' + esc(x.l.title) + '</span></a></li>').join('') + '</ul>';
@@ -571,6 +633,8 @@
 
   const career = D.career.pages({ $, $$, esc, md, niceDate, plural, toast, ask, download, reward, render, emptyArt, shuffle });
   Object.assign(views, career.views);
+  const book = D.book.pages({ $, $$, esc, md, niceDate, plural, stageLessons, commandsFor, ext, pager, sideStage, icon: D.art.icon, para: list => list.map(p => (Array.isArray(p) ? '<ul>' + p.map(x => '<li>' + md(x) + '</li>').join('') + '</ul>' : '<p>' + md(p) + '</p>')).join('') });
+  Object.assign(views, book.views);
 
   /* ---------- buttons and forms ---------- */
   const acts = {
@@ -634,6 +698,7 @@
     }
   };
   Object.assign(acts, career.acts);
+  acts['set-path'] = b => { const k = b.dataset.path, y = scrollY; if (!D.paths[k] || D.state.settings.path === k) return; D.state.settings.path = k; D.plan(true); D.save(); render(); scrollTo(0, y); const e = $('.path'); if (e) { e.tabIndex = -1; e.focus({ preventScroll: true }); } toast('Your goal is ' + D.paths[k].name + ' now. The plan for today is new.'); };
   function jumpTo(id) { const el = document.getElementById(id); if (el) { el.scrollIntoView(); el.focus({ preventScroll: true }); } }
 
   document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && acts[b.dataset.act]) acts[b.dataset.act](b, e); });
@@ -695,7 +760,7 @@
   document.addEventListener('input', e => {
     if (e.target.id === 'simIn') { fitInput(e.target); return; }
     if (e.target.id === 'simEd') { openSim(e.target.closest('.sim').dataset.sim).ed.text = e.target.value; return; }
-    if (career.input(e.target)) return;
+    if (career.input(e.target) || book.input(e.target)) return;
     const n = e.target.dataset.notes;
     if (!n) return;
     D.record(n).notes = e.target.value;
@@ -704,12 +769,12 @@
   });
   document.addEventListener('change', e => {
     const t = e.target;
-    if (career.change(t)) return;
+    if (career.change(t) || book.change(t)) return;
     if (t.dataset.check !== undefined) { const r = route(); D.record(r.arg).checks[Number(t.dataset.check)] = t.checked; D.save(); return; }
     if (t.dataset.set) {
       const k = t.dataset.set;
       D.state.settings[k] = k === 'minutes' ? Number(t.value) : t.value;
-      if (k === 'minutes') D.plan(true);
+      if (k === 'minutes' || k === 'path') D.plan(true);
       D.save(); if (k === 'theme') applyTheme(); toast('Setting saved.'); return;
     }
     if (t.id === 'importFile' && t.files[0]) {

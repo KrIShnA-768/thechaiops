@@ -31,7 +31,7 @@
     const ua = navigator.userAgent;
     return {
       v: 1, created: today(), xp: 0, awards: {},
-      settings: { theme: 'auto', lang: 'any', teacher: 'any', github: '', minutes: 30, os: /Mac|Linux/i.test(ua) && !/Android/i.test(ua) ? 'unix' : 'win' },
+      settings: { theme: 'auto', lang: 'any', teacher: 'any', github: '', path: 'devops', minutes: 30, os: /Mac|Linux/i.test(ua) && !/Android/i.test(ua) ? 'unix' : 'win' },
       lessons: {}, cards: {}, days: {}, badges: {}, checkpoints: {}, submissions: [], weekly: {}, plan: null, resume: DQ.career ? DQ.career.blankCv() : null, mock: []
     };
   }
@@ -63,6 +63,7 @@
         lang: oneOf(s.lang, ['any', 'en', 'hi'], 'any'),
         teacher: text(s.teacher, 80) || 'any',
         github: typeof s.github === 'string' && /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(s.github) ? s.github : '',
+        path: oneOf(s.path, ['devops', 'mlops'], 'devops'),
         minutes: oneOf(s.minutes, [15, 30, 60], 30),
         os: oneOf(s.os, ['win', 'unix'], b.settings.os)
       },
@@ -74,6 +75,7 @@
         return {
           steps,
           checks: Array.isArray(v.checks) ? v.checks.slice(0, 40).map(Boolean) : [],
+          ticks: Array.isArray(v.ticks) ? v.ticks.slice(0, 40).map(Boolean) : [],
           notes: text(v.notes, 20000),
           fixHelp: v.fixHelp === true,
           quiz: q ? { first: num(q.first, 0, 100, 0), best: num(q.best, 0, 100, 0), tries: num(q.tries, 0, 9999, 0) } : null
@@ -119,9 +121,9 @@
 
   const lesson = id => DQ.lessons.find(l => l.id === id);
   function record(id) {
-    return state.lessons[id] || (state.lessons[id] = { steps: {}, checks: [], notes: '', fixHelp: false, quiz: null });
+    return state.lessons[id] || (state.lessons[id] = { steps: {}, checks: [], ticks: [], notes: '', fixHelp: false, quiz: null });
   }
-  const peek = id => state.lessons[id] || { steps: {}, checks: [], notes: '', fixHelp: false, quiz: null };
+  const peek = id => state.lessons[id] || { steps: {}, checks: [], ticks: [], notes: '', fixHelp: false, quiz: null };
   function day() { const t = today(); return state.days[t] || (state.days[t] = { xp: 0, cards: 0, steps: 0 }); }
   function addXP(n) { state.xp += n; day().xp += n; }
   function award(key, n) {
@@ -172,7 +174,7 @@
   // Daily plan: due cards first, then the next unfinished steps that fit the chosen time.
   function nextItems() {
     const out = [];
-    DQ.stages.filter(s => s.ready && !s.optional).forEach(s => {
+    DQ.route().filter(s => s.ready).forEach(s => {
       DQ.lessons.filter(l => l.stage === s.n).forEach(l => STEPS.forEach(k => { if (!stepDone(l.id, k)) out.push({ key: 'step:' + l.id + ':' + k, min: STEP_MIN[k] }); }));
       if (!(state.checkpoints[s.n] && state.checkpoints[s.n].passed)) out.push({ key: 'check:' + s.n, min: 15 });
       if (!state.submissions.some(x => x.stage === s.n)) out.push({ key: 'project:' + s.n, min: 30 });

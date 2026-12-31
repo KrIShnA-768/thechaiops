@@ -247,7 +247,8 @@
         if (sub) { const re = rx(sub[2].replace(new RegExp('\\\\' + (sub[1] === '/' ? '\\/' : '\\' + sub[1]), 'g'), sub[1]), (sub[4].includes('g') ? 'g' : '') + (sub[4].includes('i') ? 'i' : '')), to = sub[3].replace(/\\([\s\S])|\$|&/g, (m, x) => (m === '&' ? '$&' : m === '$' || x === '$' ? '$$' : /\d/.test(x) ? '$' + x : x === 'n' ? '\n' : x)); fn = t => lines(t).map(l => l.replace(re, to)); }
         else if (pr && f.n) fn = t => lines(t).slice(pr[1] - 1, pr[2] || pr[1]); else if (del) fn = t => lines(t).filter((l, i) => (prog[0] === '/' ? !rx(del[1]).test(l) : i + 1 < +del[1] || i + 1 > +(del[2] || del[1])));
         else if (put) fn = t => lines(t).flatMap((l, i) => (i + 1 !== +put[1] ? [l] : put[2] === 'a' ? [l, put[3]] : put[2] === 'i' ? [put[3], l] : [put[3]]));
-        else throw new Fail("sed: the simulator supports 's/old/new/', 's/old/new/g', '2d', '/word/d', '2a text' and -n '2,4p'");
+        else if (prog === '$d') fn = t => lines(t).slice(0, -1);
+        else throw new Fail("sed: the simulator supports 's/old/new/', 's/old/new/g', '2d', '$d', '/word/d', '2a text' and -n '2,4p'");
         inputs('sed', r, io, (t, p) => { const x = fn(t).map(l => l + '\n').join(''); if (f.i && p) { try { write(p, x); } catch (e) { throw new Fail("sed: couldn't open temporary file: " + e.message, 4); } } else io.raw(x); });
       },
       awk(a, io) {

@@ -168,14 +168,18 @@
     const inside = (p, spec) => spec === '' || p === spec || p.startsWith(spec + '/');
     function rel(g, p) { const here = s.cwd.slice(g.root.length).split('/').filter(Boolean), to = p.split('/'); while (here.length && to.length > 1 && here[0] === to[0]) { here.shift(); to.shift(); } return '../'.repeat(here.length) + to.join('/'); }
 
-    /* .gitignore: the simulator reads the file in the main folder of the repository */
+    /* .gitignore: the simulator reads the file in the main folder of the repository, and the ones in the folders directly below */
     function rules(g) {
-      const n = asRoot(() => get(spot(g, '.gitignore'))); if (!n || n.d) return [];
+      const top = asRoot(() => get(g.root)), sub = Object.keys((top && top.c) || {}).filter(d => d !== '.git' && top.c[d].d && (top.c[d].c || {})['.gitignore']);
+      return [''].concat(sub.map(d => d + '/')).flatMap(d => ruleFile(g, d));
+    }
+    function ruleFile(g, dirName) {
+      const n = asRoot(() => get(spot(g, dirName + '.gitignore'))), pre = dirName.replace(/[.+^${}()|[\]\\]/g, '\\$&'); if (!n || n.d) return [];
       return n.t.split('\n').map((raw, i) => {
         let p = raw.trim(); if (!p || p[0] === '#') return null;
         const not = p[0] === '!'; if (not) p = p.slice(1); const dir = p.endsWith('/'); p = p.replace(/\/$/, ''); const deep = !p.includes('/'); p = p.replace(/^\//, '');
         const re = p.split(/(\*\*\/|\*\*|\*|\?)/).map(x => ({ '**/': '(?:.*/)?', '**': '.*', '*': '[^/]*', '?': '[^/]' }[x] || x.replace(/[.+^${}()|[\]\\]/g, '\\$&'))).join('');
-        return { line: i + 1, raw: raw.trim(), not, dir, re: new RegExp('^' + (deep ? '(?:.*/)?' : '') + re + '$') };
+        return { line: i + 1, raw: raw.trim(), not, dir, re: new RegExp('^' + pre + (deep ? '(?:.*/)?' : '') + re + '$') };
       }).filter(Boolean);
     }
     function ruleFor(list, p) { // the rule that hides a path, or null
@@ -336,7 +340,7 @@
       status(a, io) {
         const [f] = take('git status', a, { s: 0, short: 0, b: 0 }), g = find(); if (!f.s && !f.short) { io.raw(statusText(g) + '\n'); return; }
         const x = look(g), m = {}, set = (p, i, c) => { m[p] = m[p] || [' ', ' ']; m[p][i] = c; }; x.staged.forEach(c => set(c.p, 0, c.k)); x.dirty.forEach(c => set(c.p, 1, c.k)); Object.keys(x.bad).forEach(p => { m[p] = x.bad[p].kind === 'both added' ? ['A', 'A'] : x.bad[p].kind === 'deleted by us' ? ['D', 'U'] : x.bad[p].kind === 'deleted by them' ? ['U', 'D'] : ['U', 'U']; });
-        Object.keys(m).sort().forEach(p => { const c = x.staged.find(z => z.p === p && z.k === 'R'); io.out(m[p].join('') + ' ' + (c ? rel(g, c.from) + ' -> ' : '') + rel(g, p)); }); x.news.forEach(p => io.out('?? ' + rel(g, p)));
+        Object.keys(m).sort().forEach(p => { const c = x.staged.find(z => z.p === p && z.k === 'R'); io.out(m[p].join('') + ' ' + (c ? rel(g, c.from) + ' -> ' : '') + rel(g, p)); }); x.news.forEach(p => io.out('?? ' + (rel(g, p) || './')));
       },
       add(a, io) {
         const [f, r] = take('git add', a, { A: 0, all: 0, f: 0, force: 0, u: 0 }), g = find(), w = files(g), ig = rules(g), every = f.A || f.all;
@@ -439,14 +443,14 @@
         if (!f.r) { if (!r.head) io.out('* (HEAD detached at ' + short(r.at) + ')'); Object.keys(r.branches).sort().forEach(b => io.out(row(b, r.branches[b], b === r.head))); } if (f.a || f.all || f.r) Object.keys(r.far).sort().forEach(b => io.out(row((f.r ? '' : 'remotes/') + b, r.far[b])));
       },
       switch(a, io) {
-        const [f, rest] = take('git switch', a, { c: 1, create: 1, detach: 0 }), g = find(), r = g.r, name = f.c || f.create || rest[0]; if (!name) die('missing branch or commit argument'); if (r.merge) die('cannot switch branch while merging\nConsider "git merge --quit" or "git worktree add".');
+        const [f, rest] = take('git switch', a, { c: 1, create: 1, detach: 0, q: 0, quiet: 0 }), g = find(), r = g.r, name = f.c || f.create || rest[0]; if (f.q || f.quiet) io = Object.assign(Object.create(io), { out() {}, err() {} }); if (!name) die('missing branch or commit argument'); if (r.merge) die('cannot switch branch while merging\nConsider "git merge --quit" or "git worktree add".');
         if (f.c || f.create) { const h = make(r, name, rest[0]); if (rest[0]) moveTo(g, treeOf(r, h), 'checkout', 'switch branches'); const was = r.head || r.at; r.head = name; r.at = ''; if (h) r.moves.unshift([h, 'checkout: moving from ' + was + ' to ' + name]); if (rest[0] && has(r.far, rest[0])) { r.up[name] = rest[0]; io.out("branch '" + name + "' set up to track '" + rest[0] + "'."); } io.err("Switched to a new branch '" + name + "'"); return; }
         if (f.detach) { const h = must(r, name); moveTo(g, treeOf(r, h), 'checkout', 'switch branches'); const was = r.head || r.at; r.head = null; r.at = h; r.moves.unshift([h, 'checkout: moving from ' + was + ' to ' + name]); io.err('HEAD is now at ' + short(h) + ' ' + title(r.commits[h])); return; }
         if (!has(r.branches, name)) { if (has(r.far, 'origin/' + name)) { r.branches[name] = r.far['origin/' + name]; r.up[name] = 'origin/' + name; moveTo(g, treeOf(r, r.branches[name]), 'checkout', 'switch branches'); const was = r.head || r.at; r.head = name; r.at = ''; r.moves.unshift([r.branches[name], 'checkout: moving from ' + was + ' to ' + name]); io.out("branch '" + name + "' set up to track 'origin/" + name + "'."); io.err("Switched to a new branch '" + name + "'"); return; } if (resolve(r, name)) die("a branch is expected, got commit '" + name + "'\nhint: If you want to detach HEAD at the commit, try again with the --detach option."); die('invalid reference: ' + name); }
         goTo(g, name, io);
       },
       checkout(a, io) {
-        const [f, rest, sep] = take('git checkout', a, { b: 1, ours: 0, theirs: 0 }), g = find(), r = g.r; if (f.b) { git.switch(['-c', f.b].concat(rest), io); return; }
+        const [f, rest, sep] = take('git checkout', a, { b: 1, ours: 0, theirs: 0, q: 0, quiet: 0 }), g = find(), r = g.r; if (f.q || f.quiet) io = Object.assign(Object.create(io), { out() {}, err() {} }); if (f.b) { git.switch(['-c', f.b].concat(rest), io); return; }
         if (f.ours || f.theirs) { rest.forEach(x => { const p = toPath(g, x), c = r.merge && at(r.merge.bad, p); if (!c) oops("path '" + p + "' does not have " + (f.ours ? 'our' : 'their') + ' version'); put(g, p, f.ours ? c.o : c.t); }); io.err('Updated ' + count(rest.length, 'path') + ' from the index'); return; }
         if (sep < 0 && rest.length === 1 && (has(r.branches, rest[0]) || has(r.far, 'origin/' + rest[0]))) { git.switch(rest, io); return; } if (sep < 0 && rest.length === 1 && resolve(r, rest[0])) { git.switch(['--detach', rest[0]], io); return; }
         if (!rest.length) return; const src = sep === 1 || (sep < 0 && rest.length > 1 && resolve(r, rest[0])) ? rest.shift() : ''; git.restore((src ? ['--staged', '--worktree', '--source', src] : []).concat(rest), io);
