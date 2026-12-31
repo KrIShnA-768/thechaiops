@@ -68,9 +68,9 @@ select { max-width: 26rem; } .mono { font-family: var(--mono) !important; }
 
 /* The delivery route */
 .route { list-style: none; padding: 0; margin: 2rem 0; }
-.route li { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 1.1rem; padding-bottom: 1.1rem; }
-.route li:not(:last-child)::before { content: ""; position: absolute; left: 23px; top: 26px; bottom: -26px; border-left: 6px dotted var(--line); }
-.route li.done::before { border-left: 6px solid var(--brand); }
+.route > li { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 1.1rem; padding-bottom: 1.1rem; }
+.route > li:not(:last-child)::before { content: ""; position: absolute; left: 23px; top: 26px; bottom: -26px; border-left: 6px dotted var(--line); }
+.route > li.done::before { border-left: 6px solid var(--brand); }
 .stop { position: relative; z-index: 1; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--bg); border: 3px solid var(--line); font: 700 1.1875rem var(--display); color: var(--muted); }
 .open .stop { border-color: var(--link); color: var(--link); background: var(--surface); }
 .open.done .stop { border-color: var(--brand); background: var(--brand); color: var(--on-brand); }
