@@ -447,7 +447,7 @@
       }).join('');
   }
   /* ---------- undo and uninstall ---------- */
-  const WHERE = { server: 'In the practice server', laptop: 'On your own computer', web: 'On the internet' };
+  const WHERE = DQ.undoWhere;
   const undoItem = (x, open) => '<details class="undo" id="undo-' + x.id + '"' + (open ? ' open' : '') + '><summary><span class="grow">' + md(x.title) + '</span><span class="where">' + WHERE[x.where] + '</span></summary><p><strong>What is there now:</strong> ' + md(x.made) + '</p>' + (x.note ? '<p class="note warn">' + md(x.note) + '</p>' : '') +
     '<ol>' + x.steps.map(s => '<li><p>' + md(s[0]) + '</p>' + (s[1] ? '<div class="term"><pre><code>' + esc(s[1]) + '</code></pre><button type="button" class="copy" data-act="copy" data-text="' + esc(s[1]) + '">Copy</button></div>' : '') + '</li>').join('') + '</ol></details>';
   // On paper nobody can open a box, so all of them open before printing.

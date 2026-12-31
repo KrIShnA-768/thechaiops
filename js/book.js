@@ -35,6 +35,7 @@
         sec('Remember: words', '<dl class="words">' + l.terms.map(t => '<div><dt>' + md(t[0]) + '</dt><dd>' + md(t[1]) + '</dd></div>').join('') + '</dl>') +
         sec('Remember: commands', '<ul class="cmds">' + commandsFor(l, os).map(c => '<li>' + md(c.goal) + '<pre><code>' + esc(shorten(c.cmd)) + '</code></pre></li>').join('') + '</ul>') +
         sec('Do it', '<p>' + md(l.task.intro) + '</p><ul class="ticks">' + l.task.steps.map((s, i) => '<li><label class="opt"><input type="checkbox" data-tick="' + l.id + ':' + i + '"' + (ticks[i] ? ' checked' : '') + '> <span>' + md(s) + '</span></label></li>').join('') + '</ul>') +
+        (DQ.undoFor(l.id).length ? '<p class="undoat"><strong>Undo it later:</strong> ' + DQ.undoFor(l.id).map(x => '<a href="#/undo/' + x.id + '">' + md(x.title) + '</a>').join('; ') + '. The steps are in the chapter "Undo and uninstall" at the end of the whole book.</p>' : '') +
         sec('Common mistake', '<p><strong>' + md(e[0]) + '</strong></p><p>' + md(e[1]) + ' ' + md(e[2]) + '</p>') +
         (DQ.same[l.id] ? sec('Same job, other names', same(sameOf(l))) : '') +
         sec('Test yourself', '<ol class="ask">' + l.quiz.map((q, n) => '<li><p>' + md(q.q) + '</p><ul>' + order(l.id, n).map((k, i) => '<li><b>' + LETTERS[i] + '</b> ' + md(q.o[k]) + '</li>').join('') + '</ul></li>').join('') + '</ol><p class="muted">The answers are at the end of the stage.</p>') +
@@ -48,6 +49,20 @@
         ls.map(lessonPage).join('') +
         '<section class="page"><h2>Project: ' + esc(s.project.title) + '</h2><p>' + md(s.project.brief) + '</p><ul class="ticks paper">' + s.project.steps.map(x => '<li>' + md(x) + '</li>').join('') + '</ul>' + (s.project.check ? '<h3>It is finished when</h3><ul class="ticks paper">' + s.project.check.map(x => '<li>' + md(x) + '</li>').join('') + '</ul>' : '') + '<p class="bookbar"><a href="#/stage/' + s.n + '">Submit it on the stage page</a></p></section>' +
         '<section class="page"><h2>Answers for Stage ' + s.n + '</h2><details class="answers"><summary>Show the answers</summary>' + ls.map(l => '<h3>' + l.id + ' ' + esc(l.title) + '</h3><ol>' + l.quiz.map((q, n) => '<li><b>' + LETTERS[order(l.id, n).indexOf(0)] + '</b> ' + md(q.o[0]) + '. <span class="muted">' + md(q.w) + '</span></li>').join('') + '</ol>').join('') + '</details></section></section>';
+    }
+
+    // The last chapter of each book: how to remove what this book made. The MLOps book has only the parts that it needs.
+    function undoGroups(id) {
+      const st = PARTS().find(p => p[0] === id)[2].map(s => s.n), whole = ['all', 'laptop', 'app'];
+      const gs = DQ.undo.map(g => ({ ...g, items: g.items.filter(x => whole.includes(g.id) || x.lessons.some(l => st.includes(+l.split('-')[0]))) })).filter(g => g.items.length);
+      if (id !== 'mlops') return gs;
+      const one = gs.filter(g => !whole.includes(g.id) && g.id !== 'web'), end = gs.filter(g => g.id === 'web' || g.id === 'app');
+      return gs.filter(g => g.id === 'all' || g.id === 'laptop').concat({ id: 'some', title: 'Single steps inside the practice server', text: 'Do you want to keep the server, and remove only some things? Run these commands inside it.', items: one.flatMap(g => g.items) }, end);
+    }
+    function undoChapter(id) {
+      return '<section class="chapter undobook" id="b-undo"><div class="page first"><h1>Undo and uninstall</h1><p class="lead">Remove everything that you made or installed for this book, step by step.</p><h3>Three rules before you delete</h3><ol><li><strong>Look first.</strong> Read all steps of a part before you run the first one.</li><li><strong>Save first.</strong> A deleted file, volume or server does not go to the bin.</li><li><strong>Delete only what you know.</strong> Did you have a program before this course? Then keep it.</li></ol>' + (id === 'mlops' ? '<p class="note">Did you also do lessons from the DevOps book? Their undo steps are in the last chapter of that book.</p>' : '') +
+        undoGroups(id).map(g => '<h2>' + esc(g.title) + '</h2><p>' + md(g.text) + '</p>' + g.items.map(x => '<div class="undopart"><h3>' + md(x.title) + ' <span class="muted">(' + DQ.undoWhere[x.where].toLowerCase() + ')</span></h3><p><strong>What is there now:</strong> ' + md(x.made) + '</p>' + (x.note ? '<p class="note warn"><strong>Careful:</strong> ' + md(x.note) + '</p>' : '') + '<ol class="cmds">' + x.steps.map(s => '<li>' + md(s[0]) + (s[1] ? '<pre><code>' + esc(s[1]) + '</code></pre>' : '') + '</li>').join('') + '</ol></div>').join('')).join('') +
+        '<h2>Official pages</h2><ul>' + DQ.undoLinks.map(x => '<li>' + ext(x[1], x[0]) + '<br><span class="muted url">' + esc(x[1]) + '</span></li>').join('') + '</ul></div></section>';
     }
 
     const frame = (title, html, after) => ({ title, html: '<div class="book">' + html + '</div>', after });
@@ -101,7 +116,7 @@
         book(r) {
           if (!r.arg) return cover(); if (r.arg === 'broken') return broken(r); if (r.arg === 'repeat') return repeat(); if (r.arg === 'names') return names();
           const part = PARTS().find(p => p[0] === r.arg);
-          if (part) { const st = part[2]; return frame(part[1], crumb + '<div class="page first title"><h1>ChaiOps study guide</h1><p class="lead">' + part[1] + '</p><p>' + plural(st.reduce((a, s) => a + stageLessons(s.n).length, 0), 'lesson') + ' for one small tea shop. ChaiCart is made up. The projects in this book are learning projects, not job experience.</p>' + (part[0] === 'mlops' ? before() : '<p class="note bookbar"><strong>This is a very long book.</strong> Printing one stage at a time is easier, and saves paper.</p>') + bar('#/book', 'All chapters') + '<h2>Contents</h2><ol class="contents">' + st.map(s => '<li>' + esc(label(s)) + '</li>').join('') + '</ol></div>' + st.map(chapter).join('')); }
+          if (part) { const st = part[2]; return frame(part[1], crumb + '<div class="page first title"><h1>ChaiOps study guide</h1><p class="lead">' + part[1] + '</p><p>' + plural(st.reduce((a, s) => a + stageLessons(s.n).length, 0), 'lesson') + ' for one small tea shop. ChaiCart is made up. The projects in this book are learning projects, not job experience.</p>' + (part[0] === 'mlops' ? before() : '<p class="note bookbar"><strong>This is a very long book.</strong> Printing one stage at a time is easier, and saves paper.</p>') + bar('#/book', 'All chapters') + '<h2>Contents</h2><ol class="contents">' + st.map(s => '<li>' + esc(label(s)) + '</li>').join('') + '<li>Undo and uninstall</li></ol></div>' + st.map(chapter).join('') + undoChapter(part[0])); }
           const s = DQ.stages.find(x => String(x.n) === r.arg && x.ready); if (!s) return null;
           const nb = d => { const x = h.sideStage(s.n, d); return x ? ['#/book/' + x.n, d < 0 ? 'Previous chapter' : 'Next chapter', x.title] : null; };
           return frame('Study guide, Stage ' + s.n, crumb + bar('#/stage/' + s.n, 'Open the stage in the app') + chapter(s) + h.pager(nb(-1), nb(1)), () => { const p = location.hash.split('/')[3], el = p && document.getElementById('b-' + p); if (el) setTimeout(() => el.scrollIntoView(), 0); });
