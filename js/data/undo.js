@@ -152,6 +152,16 @@
         ['Log out and in again. This command must not be found any more.', 'docker --version']], 'This deletes the data of **all** containers on this server.')] },
 
     { id: 'cloud', title: 'Single steps: cloud, Terraform and Ansible', text: 'The lessons use a pretend cloud in a container. It cannot cost money. Only a real account can.', items: [
+      e('terraform', 'server', 'Terraform', ['8-1', '8-2', '8-3', '8-4'], 'The program, a package list from HashiCorp, and the project folders `infra`, `network` and `platform` with state files.', [
+        ['Is the pretend cloud already gone? Then there is nothing to destroy. Go on with "Delete the project folders".'],
+        ['Tell Terraform to use the pretend cloud.', 'export AWS_PROFILE=local'],
+        ['Delete what the first project built. Read the list, then answer `yes`. "No changes" or "0 destroyed" is fine too.', 'cd ~/shop/infra\nterraform destroy'],
+        ['The same for the network.', 'cd ~/shop/network\nterraform destroy'],
+        ['The same for the project with the module. Did you also build `prod`? Then do it there too.', 'cd ~/shop/platform/dev\nterraform destroy'],
+        ['The bucket with the state file was made by hand, so Terraform does not delete it. In the pretend cloud it goes away with the container. In a real account, empty it and delete it on the S3 page.'],
+        ['Delete the project folders, and the pipeline for them.', 'cd ~/shop\nrm -rf infra network platform\nrm -f .github/workflows/terraform.yml'],
+        ['Remove the program and its package list.', 'sudo apt purge terraform\nsudo rm -f /etc/apt/sources.list.d/hashicorp.list /usr/share/keyrings/hashicorp-archive-keyring.gpg\nsudo apt update'],
+        ['Delete the downloads of Terraform.', 'rm -rf ~/.terraform.d']], '**Real account?** Never delete the folder before `terraform destroy`. Without the state file, Terraform does not know any more what it built, and you pay for it.'),
       e('aws-local', 'server', 'The pretend AWS and the program aws', ['7-1', '7-2', '7-3', '7-4', '7-5', '7-6', '7-7', '7-8', '7-9', '7-10', '15-10'], 'The container `cloud`, a profile `local` in `~/.aws`, and the program `aws`.', [
         ['Delete the pretend cloud. Everything that you built in it is gone with it.', 'docker rm -f cloud\ndocker rmi motoserver/moto:5.2.7'],
         ['Forget the profile in this terminal.', 'unset AWS_PROFILE'],
@@ -159,12 +169,6 @@
         ['Is `local` the only one? Delete the folder.', 'rm -r ~/.aws'],
         ['Do you have other profiles too? Open both files, and delete only the parts `[profile local]` and `[local]`.', 'nano ~/.aws/config ~/.aws/credentials'],
         ['Remove the program.', 'sudo snap remove --purge aws-cli']], 'The folder `~/.aws` can also hold the keys of a real account. Look before you delete.'),
-      e('terraform', 'server', 'Terraform', ['8-1', '8-2', '8-3', '8-4'], 'The program, a package list from HashiCorp, and project folders with state files.', [
-        ['In **each** project folder: delete what Terraform built. Do this while the pretend cloud still runs.', 'terraform destroy'],
-        ['The pretend cloud is already gone? Then there is nothing to destroy. Go on.'],
-        ['Delete the project folders.', 'cd ~/shop\nrm -rf infra network platform'],
-        ['Remove the program and its package list.', 'sudo apt purge terraform\nsudo rm -f /etc/apt/sources.list.d/hashicorp.list /usr/share/keyrings/hashicorp-archive-keyring.gpg\nsudo apt update'],
-        ['Delete the downloads of Terraform.', 'rm -rf ~/.terraform.d']], '**Real account?** Never delete the folder before `terraform destroy`. Without the state file, Terraform does not know any more what it built, and you pay for it.'),
       e('ansible', 'server', 'Ansible and what the playbooks made', ['8-5', '8-6'], 'The program, the folder `servers`, and files that the playbooks wrote.', [
         ['Delete the files that the playbooks wrote.', 'sudo rm -rf /srv/shop\nsudo rm -f /etc/nginx/conf.d/shop.conf /etc/chaicart.env /etc/shop.conf'],
         ['Is Nginx still there? Load it again. Or remove it, see above.', 'sudo nginx -t && sudo systemctl reload nginx'],
@@ -176,9 +180,10 @@
         ['Do you only need the computer for something else? Stop the cluster. `k3d cluster start chai` brings it back.', 'k3d cluster stop chai'],
         ['Delete the cluster with everything in it, also Argo CD, databases and secrets.', 'k3d cluster delete chai'],
         ['Check. The list must be empty.', 'k3d cluster list'],
+        ['Delete the images of k3d. They need about 500 MB.', 'docker rmi rancher/k3s:v1.37.4-k3s1 ghcr.io/k3d-io/k3d-proxy:5.9.0 ghcr.io/k3d-io/k3d-tools:5.9.0'],
         ['Delete the three programs.', 'sudo rm -f /usr/local/bin/k3d /usr/local/bin/kubectl /usr/local/bin/helm'],
         ['Delete their settings and downloads.', 'rm -rf ~/.kube ~/.config/k3d ~/.config/helm ~/.cache/helm ~/.local/share/helm'],
-        ['Delete the files that you downloaded.', 'cd ~/shop\nrm -rf k3d kubectl kubectl.sha256 helm-v4.3.3-linux-amd64.tar.gz linux-amd64']], 'Do you use another cluster, for example at work? Then keep `~/.kube`. Its addresses and keys are in there.'),
+        ['Delete the files that you downloaded. The folder `k8s` and the file `k3d.yaml` stay. They are your own work.', 'cd ~/shop\nrm -rf k3d kubectl kubectl.sha256 helm-v4.3.3-linux-amd64.tar.gz linux-amd64']], 'Do you use another cluster, for example at work? Then keep `~/.kube`. Its addresses and keys are in there.'),
       e('security', 'server', 'Security tools, SSH rules and fail2ban', ['11-2', '11-3', '11-6'], 'A Git hook, a safe called `bao`, stricter SSH rules, and `fail2ban`.', [
         ['Switch off the Git hook.', 'cd ~/shop\ngit config --unset core.hooksPath'],
         ['Delete the safe.', 'docker rm -f bao'],
