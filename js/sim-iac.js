@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const DQ = window.DQ, { HELP, PKGS } = DQ.simParts, { UNK, Diag, parse, typeOf, convert, format, unk, isObj, same, kind, set, json } = DQ.hcl, has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), copy = n => JSON.parse(JSON.stringify(n));
-  const { OPS, AwsErr, ACC, ZONES, newCloud, putObj, delObj, top, settle, rules, camel } = DQ.awsCore, VER = '1.17.3', REG = 'registry.terraform.io/', PROV = { aws: ['6.75.0', '5.100.0'], random: ['3.9.1'], local: ['2.9.1'] };
+  const { OPS, AwsErr, ACC, ZONES, newCloud, putObj, delObj, top, settle, rules, camel } = DQ.awsCore, VER = '1.17.3', REG = 'registry.terraform.io/', PROV = { aws: ['6.75.0', '6.0.0', '5.100.0'], random: ['3.9.1'], local: ['2.9.1'] };
   Object.assign(HELP, { terraform: 'Build infrastructure from files (install it first). init, fmt, validate, plan, apply, destroy, output, state, test', gpg: 'Here: change a key file for apt. gpg --dearmor -o file', wget: 'Get a file from the web. wget -qO - URL', lsb_release: 'Show the name of this Ubuntu. lsb_release -cs' });
   PKGS.terraform = [VER + '-1', 'terraform'];
 

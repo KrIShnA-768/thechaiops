@@ -82,6 +82,8 @@
     if (kind === 'check') return { href: '#/checkpoint/' + a, name: 'Stage ' + a + ' checkpoint', min: 15 };
     return { href: '#/stage/' + a, name: 'Stage ' + a + ' project', min: 30 };
   }
+  // How far the road is blue: up to the first step that is not done. A step with only information does not count as work.
+  const roadDone = D.roadDone = steps => { const n = steps.findIndex(s => !s), to = n < 0 ? steps.length - 1 : n; return steps.slice(0, to + 1).includes('done') ? to : 0; };
   // Draws a curved road through the roadmap stops.
   function drawRoad() {
     const box = $('.route');
@@ -90,7 +92,7 @@
     const base = box.getBoundingClientRect();
     const pts = $$('.stop', box).map(e => { const r = e.getBoundingClientRect(); return [r.left - base.left + r.width / 2, r.top - base.top + r.height / 2]; });
     const path = list => list.map((p, i) => { if (!i) return 'M' + p.join(' '); const q = list[i - 1], m = (q[1] + p[1]) / 2; return 'C' + q[0] + ' ' + m + ' ' + p[0] + ' ' + m + ' ' + p.join(' '); }).join('');
-    const doneTo = [...box.children].filter(x => x.matches('li')).map(x => (x.classList.contains('info') ? { classList: { contains: () => true } } : x)).findIndex(li => !li.classList.contains('done'));
+    const doneTo = roadDone([...box.children].filter(x => x.matches('li')).map(li => (li.classList.contains('info') ? 'info' : li.classList.contains('done') ? 'done' : '')));
     box.insertAdjacentHTML('afterbegin', '<svg class="road" aria-hidden="true"><path class="r1" d="' + path(pts) + '"/>' + (doneTo > 0 ? '<path class="r3" d="' + path(pts.slice(0, doneTo + 1)) + '"/>' : '') + '<path class="r2" d="' + path(pts) + '"/></svg><div class="traveller" aria-hidden="true">' + D.art.cup + '</div>');
     startTrip(box, pts);
   }
