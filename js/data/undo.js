@@ -28,9 +28,10 @@
         ['Only if nothing else needs WSL: remove WSL itself too. **Docker Desktop needs WSL.** Do you have it? Then skip this step.', 'wsl --uninstall']], '`--unregister` deletes **everything** in this Linux at once, without asking. Did you use the same Ubuntu for other things too? Then do not do this. Take the single steps below.'),
       e('multipass', 'laptop', 'Multipass on a Mac: delete the server', ['1-1'], 'A small virtual machine called `chaicart`.', [
         ['See your machines.', 'multipass list'],
-        ['Delete the one from this course, and free its disk space.', 'multipass delete --purge chaicart'],
+        ['Delete the one from this course. Does it ask? Answer `y`.', 'multipass delete chaicart'],
         ['Look again. The name must be gone.', 'multipass list'],
-        ['To remove the program itself, follow the uninstall part of the official Multipass guide.']], 'This deletes the server for good. Save your work first.')] },
+        ['Is it still there with the word "Deleted"? Then you have an older version. This command frees the space. It removes **all** machines marked "Deleted".', 'multipass purge'],
+        ['Nothing else needs Multipass? Remove the program too.', 'sudo sh "/Library/Application Support/com.canonical.multipass/uninstall.sh"']], 'This deletes the server for good. Save your work first.')] },
 
     { id: 'laptop', title: 'Programs and files on your own laptop', text: 'These things are outside of the practice server. Deleting the server does not remove them.', items: [
       e('folder', 'laptop', 'The folder chaicart from Stage 0', ['0-2', '0-3', '0-5', '0-6'], 'A folder `chaicart` with small text files, and `releases` in it.', [
@@ -190,14 +191,16 @@
         ['Delete the image.', 'docker rmi ollama/ollama:0.40.26'],
         ['Look how much space you have now.', 'df -h /']])] },
 
-    { id: 'last', title: 'Single steps: Go and MLOps', text: 'Run these inside the practice server.', items: [
+    { id: 'go', title: 'Single steps: Go', text: 'Run these inside the practice server.', items: [
       e('go', 'server', 'Go', ['14-1', '14-2', '14-3', '14-4', '14-5'], 'The folder `/usr/local/go`, one line in `~/.profile`, and small projects.', [
         ['Delete the timed job with `bin/health` first.', 'crontab -e'],
         ['Empty the storage of Go, as long as the program is still there.', 'go clean -cache -modcache'],
         ['Delete Go.', 'sudo rm -rf /usr/local/go'],
         ['Delete the line in your profile.', "sed -i '\\|/usr/local/go/bin|d' ~/.profile"],
         ['Delete the projects and the finished program.', 'rm -rf ~/health ~/menu ~/try ~/go\nrm -f ~/bin/health ~/health.log'],
-        ['Log out and in again. This command must not be found any more.', 'go version']]),
+        ['Log out and in again. This command must not be found any more.', 'go version']])] },
+
+    { id: 'mlops', title: 'Single steps: MLOps', text: 'Run these inside the practice server.', items: [
       e('mlops', 'server', 'The sales forecast', ['15-1', '15-2', '15-3', '15-4', '15-5', '15-6', '15-7', '15-8', '15-9', '15-10'], 'The folder `forecast` with packages, data versions and the lab book, and `~/dvcstore`.', [
         ['Stop MLflow, if it still runs: press Ctrl+C in its terminal.'],
         ['Delete the timed job with `drift.py`.', 'crontab -e'],
@@ -241,5 +244,6 @@
     ['GitHub: delete a repository', 'https://docs.github.com/en/repositories/creating-and-managing-repositories/deleting-a-repository'],
     ['AWS: close an account', 'https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-closing.html']
   ];
+  DQ.undoWhere = { server: 'In the practice server', laptop: 'On your own computer', web: 'On the internet' };
   DQ.undoFor = id => DQ.undo.flatMap(g => g.items).filter(x => x.lessons.includes(id));
 })();
