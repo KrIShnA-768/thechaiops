@@ -1,5 +1,5 @@
 /* Extra videos from the YouTube channel Abhishek.Veeramalla, matched to the lessons by title.
-   Each line: lesson, video, title. On 28 December 2026 each one opened and was on this channel. */
+   Each line: lesson, video, title. On 30 December 2026 each one opened and was on this channel. */
 (function () {
   [
     ['0-3', 'G1AADw-9j4g', 'Day-27 | Make your windows laptop 10X productive for DevOps and Cloud | WSL 2'],

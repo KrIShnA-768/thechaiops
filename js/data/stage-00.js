@@ -1,7 +1,7 @@
 /* Stage 0: Basics.
    In every quiz question and every "pick" challenge, the FIRST option is the correct one. The app shuffles them.
    Text supports `code` and **bold** only. */
-DQ.linksChecked = '2026-12-28';
+DQ.linksChecked = '2026-12-30';
 DQ.lessons.push(
 {
   id: '0-1', stage: 0, minutes: 35,
