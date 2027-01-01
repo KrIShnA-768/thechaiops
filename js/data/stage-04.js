@@ -8,7 +8,7 @@
   const S = { sample: true };
   const QUIET = '(no message means it worked)';
   const doc = (title, url, by) => ({ title, url, by });
-  const bash = (page, title) => doc(title, 'https://www.gnu.org/software/bash/manual/html_node/' + page, 'GNU Bash');
+  const bash = title => doc(title, 'https://manpages.ubuntu.com/manpages/noble/en/man1/bash.1.html', 'Ubuntu manual pages');
   const py = (path, title) => doc(title, 'https://docs.python.org/3/' + path, 'Python');
   const vid = (id, title, teacher, lang) => ({ id, title, teacher, lang });
 
@@ -249,7 +249,7 @@ if __name__ == "__main__":
       q('A file is called `my menu.txt`, and its name is in `$file`. Which command is safe?', ['`rm "$file"`', '`rm $file`', "`rm '$file'`", '`rm file`'], 'Without quotes Bash sees two names: `my` and `menu.txt`.')
     ],
     interview: [['What is a shebang?', 'It is the first line of a script, for example `#!/bin/bash`. It tells the system which program must read the file.'], ['Why should you quote variables in Bash?', 'Without quotes Bash splits the value at spaces and also expands signs such as `*`. That can touch the wrong files. With double quotes the value stays one piece.'], ['What is the difference between `$( )` and `$(( ))`?', '`$( )` runs a command and gives its output. `$(( ))` calculates with whole numbers.']],
-    docs: [bash('Shell-Parameters.html', 'Variables and arguments'), bash('Quoting.html', 'Quoting'), doc('Writing shell scripts', 'https://linuxcommand.org/lc3_writing_shell_scripts.php', 'LinuxCommand.org')],
+    docs: [bash('The Bash manual: read "Quoting" and "Parameters"'), doc('Writing shell scripts', 'https://linuxcommand.org/lc3_writing_shell_scripts.php', 'LinuxCommand.org')],
     videos: [vid('pIUVVSU1oKE', 'Shell Scripting Tutorial for Beginners - Pass Arguments to a Bash-Script', 'Linux For Life', 'en'), vid('jRwF1J0L3s4', 'what are variables in shell scripting in linux in hindi', 'Tecbeer', 'hi')],
     cards: [['How do you make a variable in Bash?', '`name="value"`, with no spaces around `=`.'], ['Single or double quotes: where is `$name` replaced?', 'In double quotes.'], ['How do you see each step of a script?', '`bash -x script.sh`'], ['What does `$#` hold?', 'The number of arguments.']]
   },
@@ -293,7 +293,7 @@ if __name__ == "__main__":
       q('Where do error messages belong?', ['Standard error, with `>&2`', 'In a variable', 'In the first line', 'In `/dev/null`'], 'Then the normal output stays clean for files and pipes.')
     ],
     interview: [['What is an exit code, and why does it matter?', 'It is a number that a program leaves when it ends. 0 is success. Tools such as cron jobs, CI pipelines and systemd use it to decide what happens next, so my scripts must return the right one.'], ['How do you read a file line by line in Bash?', 'With `while IFS= read -r line; do ... done < file`. `-r` keeps backslashes, and an empty `IFS` keeps spaces at the start of the line.'], ['What is the difference between `&&`, `||` and `;`?', '`&&` runs the next command after success, `||` after failure, and `;` in every case.']],
-    docs: [bash('Conditional-Constructs.html', 'if, case and [['), bash('Looping-Constructs.html', 'Loops'), bash('Bash-Conditional-Expressions.html', 'All tests for files, text and numbers')],
+    docs: [bash('The Bash manual: read "Compound Commands" and "Conditional Expressions"')],
     videos: [vid('sCmqBkz1yYY', 'Bash Tutorial 4: Loops - For While Until', 'quidsup', 'en'), vid('WgCVNejtRrI', 'IF ELSE statement in shell scripting in hindi', 'Dhananjay Vaidya', 'hi')],
     cards: [['Which exit code means success?', '0'], ['Test: is `$file` a file that is not empty?', '`[ -s "$file" ]`'], ['`&&` or `||`: which one runs after a failure?', '`||`'], ['How do you send a message to standard error?', '`echo "text" >&2`']]
   },
@@ -337,7 +337,7 @@ if __name__ == "__main__":
       q('What does `"${KEEP:-7}"` give when `KEEP` is not set?', ['7', 'An empty text', 'An error', '-7'], 'The part after `:-` is the default.')
     ],
     interview: [['What does `set -euo pipefail` do?', '`-e` stops on a failed command, `-u` stops on an unknown variable, and `pipefail` makes a pipe fail if any part fails. I also know that `-e` does not work inside conditions, so I still check important steps.'], ['How do you make a script safe to run every night?', 'Strict mode, full paths, a log with times, a correct exit code, cleaning up with a trap, and a test of the result. It must also be safe to run twice.'], ['How do you know that a backup works?', 'I restore it to another place and compare it. A backup that nobody restored is only a hope.']],
-    docs: [bash('The-Set-Builtin.html', 'The set command'), doc('ShellCheck', 'https://www.shellcheck.net/', 'ShellCheck'), doc('ShellCheck on GitHub', 'https://github.com/koalaman/shellcheck', 'ShellCheck'), doc('Shell style guide', 'https://google.github.io/styleguide/shellguide.html', 'Google')],
+    docs: [bash('The Bash manual: search for "set ["'), doc('ShellCheck', 'https://www.shellcheck.net/', 'ShellCheck'), doc('ShellCheck on GitHub', 'https://github.com/koalaman/shellcheck', 'ShellCheck'), doc('Shell style guide', 'https://google.github.io/styleguide/shellguide.html', 'Google')],
     videos: [vid('uFJiDD1B5I4', 'Shell Script Error Handling: Master Bash Scripting for Robust Code', 'CodeLucky', 'en'), vid('UYstAfqkLtg', 'ADVANCED Shell Scripting Tutorial for DevOps Engineers // Taking Backup (Linux Hindi Part-4)', 'TrainWithShubham', 'hi')],
     cards: [['What does `-u` in `set -euo pipefail` do?', 'It stops when a variable does not exist.'], ['Which command cleans up at the end of a script?', "`trap '...' EXIT`"], ['How do you find a missing `fi` without running the script?', '`bash -n script.sh`'], ['Which tool shows likely mistakes in a Bash script?', 'ShellCheck.']]
   },

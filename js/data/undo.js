@@ -17,7 +17,7 @@
       e('vagrant-box', 'laptop', 'Vagrant and VirtualBox: delete the server', ['1-1'], 'A virtual machine, a downloaded box, and the folder `chaicart-server`.', [
         ['Type `exit` until you are back on your own computer. Go to the folder with your `Vagrantfile`.', 'cd chaicart-server'],
         ['Delete the server and its snapshots. Answer `y`.', 'vagrant destroy'],
-        ['The box, the downloaded template, is still there. See it, and delete it.', 'vagrant box list\nvagrant box remove bento/ubuntu-24.04'],
+        ['The box, the downloaded template, is still there. See it, and delete it. `--all` means: every version that you downloaded.', 'vagrant box list\nvagrant box remove bento/ubuntu-24.04 --all'],
         ['Check that no other machine is left.', 'vagrant global-status --prune'],
         ['Delete the folder `chaicart-server` in your file manager. Do you want to build the server again later? Then keep its two files, they are tiny.']], 'This deletes the server for good. Save your work first.'),
       e('wsl', 'laptop', 'WSL on Windows: delete the Linux', ['1-1'], 'A complete Ubuntu inside Windows, with its own disk.', [
@@ -25,12 +25,13 @@
         ['Delete the one from this course. Use exactly the name from the list.', 'wsl --unregister Ubuntu-24.04'],
         ['Look at the list again. The name must be gone.', 'wsl --list --verbose'],
         ['Open **Settings**, **Apps**, **Installed apps**. Is there an app called Ubuntu 24.04? Choose **Uninstall**.'],
-        ['Only if nothing else needs WSL: remove WSL itself too. **Docker Desktop needs WSL.** Do you have it? Then skip this step.', 'wsl --uninstall']], '`--unregister` deletes **everything** in this Linux at once, without asking. Did you use the same Ubuntu for other things too? Then do not do this. Take the single steps below.'),
+        ['Only if nothing else needs WSL: remove WSL itself too. **Docker Desktop needs WSL.** Do you have it? Then skip this step and the next one. The list must be empty first.', 'wsl --list --verbose\nwsl --uninstall'],
+        ['Do you want Windows exactly as before? Open the Start menu, type **Turn Windows features on or off**, and open it. Take the tick away from **Virtual Machine Platform**, and restart. Docker Desktop, Multipass and other programs with virtual machines need this tick.']], '`--unregister` deletes **everything** in this Linux at once, without asking. Did you use the same Ubuntu for other things too? Then do not do this. Take the single steps below.'),
       e('multipass', 'laptop', 'Multipass on a Mac: delete the server', ['1-1'], 'A small virtual machine called `chaicart`.', [
         ['See your machines.', 'multipass list'],
         ['Delete the one from this course. Does it ask? Answer `y`.', 'multipass delete chaicart'],
-        ['Look again. The name must be gone.', 'multipass list'],
-        ['Is it still there with the word "Deleted"? Then you have an older version. This command frees the space. It removes **all** machines marked "Deleted".', 'multipass purge'],
+        ['Look again. The name is gone, or it has the word "Deleted". Both are fine.', 'multipass list'],
+        ['Does it say "Deleted"? Then the disk is still there, and `multipass recover chaicart` brings it back. This command frees the space. It removes **all** machines marked "Deleted".', 'multipass purge'],
         ['Nothing else needs Multipass? Remove the program too.', 'sudo sh "/Library/Application Support/com.canonical.multipass/uninstall.sh"']], 'This deletes the server for good. Save your work first.')] },
 
     { id: 'laptop', title: 'Programs and files on your own laptop', text: 'These things are outside of the practice server. Deleting the server does not remove them.', items: [
@@ -43,8 +44,9 @@
       e('vscode', 'laptop', 'Uninstall VS Code', ['0-3'], 'The program, plus your settings and extensions.', [
         ['Windows: open **Settings**, **Apps**, **Installed apps**. Find Microsoft Visual Studio Code and choose **Uninstall**.'],
         ['Mac: open **Finder**, **Applications**. Move Visual Studio Code to the bin.'],
-        ['Do you also want to delete your settings and extensions? Windows:', 'Remove-Item -Recurse "$env:APPDATA\\Code", "$env:USERPROFILE\\.vscode"'],
-        ['The same on a Mac:', 'rm -r ~/Library/Application\\ Support/Code ~/.vscode']], 'Many people keep VS Code. It is useful for much more than this course.'),
+        ['Did you have VS Code before this course? Then stop here. The folders below also hold your **old** settings, extensions and unsaved files.'],
+        ['VS Code was only for this course? Delete your settings and extensions too. Windows, in PowerShell. "Cannot find path" only means that this folder is not there.', 'Remove-Item -Recurse -Force "$env:APPDATA\\Code"\nRemove-Item -Recurse -Force "$env:USERPROFILE\\.vscode"\nRemove-Item -Recurse -Force "$env:USERPROFILE\\.vscode-shared"'],
+        ['The same on a Mac:', 'rm -rf ~/Library/Application\\ Support/Code ~/.vscode ~/.vscode-shared']], 'Many people keep VS Code. It is useful for much more than this course.'),
       e('hosts', 'laptop', 'The line in the hosts file of your laptop', ['2-3'], 'One line with `chaicart.test` that you added by hand.', [
         ['Windows: open Notepad **as administrator**. Open the file `C:\\Windows\\System32\\drivers\\etc\\hosts`. Choose "All files", or you do not see it.'],
         ['Mac or Linux: open the file with nano.', 'sudo nano /etc/hosts'],
@@ -83,6 +85,10 @@
         ['Take the key out of the list of allowed keys.', "sed -i '/chaicart practice$/d' ~/.ssh/authorized_keys"],
         ['Delete both files of the key.', 'rm ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub'],
         ['Forget the servers that you visited.', 'ssh-keygen -R localhost\nssh-keygen -R github.com']], 'A deleted key never comes back. Do you use it to log in somewhere else? Then keep it.'),
+      e('ssh-server', 'server', 'The SSH server (only with WSL)', ['1-11'], 'The program `openssh-server`, if you installed it yourself in the lesson.', [
+        ['Stop it first. Removing the program alone leaves it running until the next restart.', 'sudo systemctl disable --now ssh ssh.socket'],
+        ['Remove it. The command `ssh`, with which you visit other servers, stays.', 'sudo apt purge openssh-server'],
+        ['Check. Both lines must say "inactive".', 'systemctl is-active ssh ssh.socket']], '**Not with Vagrant, Multipass or a rented server.** There SSH is the door through which you come in. Without it you are locked out.'),
       e('cron', 'server', 'Timed jobs (cron)', ['1-12', '4-7', '14-3', '15-9'], 'Lines in your crontab that start scripts again and again.', [
         ['See your jobs.', 'crontab -l'],
         ['Open the list. Delete the lines with `backup.sh`, `healthcheck.py`, `bin/health` and `drift.py`. Save.', 'crontab -e'],
